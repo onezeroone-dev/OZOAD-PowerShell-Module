@@ -1,0 +1,51 @@
+# Session log
+
+Newest first. Use 3–6 lines per session.
+
+## 2026-12-03 (wrap-up)
+
+- Moved all OZO AD Lab knowledge to the Orchestrator repo
+  (`claude/labs/ozo-ad-lab.md`, plus a pointer in the global CLAUDE.md),
+  including that the lab exists only on host `ZA-XPS-8940`.
+- The human decided they will rebuild the lab and install software in it, with
+  no rearming; the PowerShell 7 live run is optional (D8).
+- Shut down both lab VMs. No code changed after the last full test run.
+
+## 2026-12-03 (lab session)
+
+- The human confirmed v1.1.0 and keeping `RequiredModules`, and gave full
+  access to the OZO AD Lab VMs.
+- Started the VMs. Found that the client's evaluation expires 2026-12-27 and
+  the DC's 2027-03-27. Worked around the lab's DHCP startup race by restarting
+  DHCP on the DC.
+- Wrote `Tests/OZOAD.Integration.Tests.ps1`. The first run found an AD-object
+  pipeline-binding bug, fixed by D5. Now 28 of 28 pass on PS 5.1. Unit tests
+  pass on the client too (110), once run in a child process: jobs and remote
+  runspaces overflow the call depth.
+- A PowerShell 7 install on the client was blocked by the permission checker,
+  so the live PS 7 run is still pending.
+
+## 2026-12-03
+
+- The human accepted all review findings, singular renames with aliases, and
+  `[String[]]` lists, and made backwards compatibility a hard rule.
+- Implemented v1.1.0 in `OZOAD.psm1` and `OZOAD.psd1`. Updated all docs, the
+  README and the CHANGELOG. Renamed the two doc pages to the singular form.
+- Wrote `Tests/OZOAD.Tests.ps1` (110 tests) and a stub ActiveDirectory
+  module. All pass on PS 5.1 and 7.6 with Pester 6.2.0. 32 of 46 fail against
+  v1.0.0.
+- Added testing and backwards-compatibility standards to the global
+  `CLAUDE.md` (Orchestrator commit 3791459, pushed).
+- Left waiting on the lab-access choice and the version decision.
+
+## 2026-12-02
+
+- Started "raising the bar" on the human-authored v1.0.0 module.
+- Created `agents-documentation/` and the repo `CLAUDE.md`.
+- Pshelly and Commela reviewed the code without changing it, testing against
+  stubbed AD cmdlets because no domain is available. Results are in
+  REVIEW-2026-12-02.md.
+- Found 2 Critical issues (multi-line input files; array output),
+  2 High (one bad name aborts a batch; `Set-OZOADPad` has no `-WhatIf`),
+  8 Medium, and assorted Low and help issues.
+- No code changed. Left waiting for the human to triage.
