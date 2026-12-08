@@ -1,36 +1,119 @@
 # New-OZOADGuidMap
-This function is part of the [OZOAD PowerShell Module](https://github.com/onezeroone-dev/OZOAD-PowerShell-Module/blob/main/README.md).
 
-## Description
-Returns a schema GUID map (lDAPDisplayName to schemaIDGUID) for use in AD delegation access rules.
+Module: [OZOAD](../README.md)
+
+Creates a map of schema class and attribute names to their schema GUIDs.
 
 ## Syntax
-```
+
+### Default (Default)
+
+```Syntax
 New-OZOADGuidMap
-    [-Server     <String>]
-    [-Credential <PSCredential>]
+    [[-Server] <String>]
+    [[-Credential] <PSCredential>]
+    [<CommonParameters>]
 ```
-## Parameters
-|Parameter|Description|
-|---------|-----------|
-|`Server`|The domain or domain controller to query. When omitted, uses the current domain.|
-|`Credential`|The credential to query with. When omitted, uses the current user.|
+
+## Description
+
+The `New-OZOADGuidMap` function returns a hashtable that maps the `lDAPDisplayName` of each class and attribute in the schema to its `schemaIDGUID`, for use in Active Directory delegation access rules.
+
+For a complete delegation example, see Example 3 in the [New-OZOADExtendedRightsMap documentation](New-OZOADExtendedRightsMap.md).
 
 ## Examples
-### Example 1
+
+### Example 1: Create the map
+
 ```powershell
 [Hashtable]$guidMap = (New-OZOADGuidMap)
 ```
-### Example 2
-Use a value as the `ObjectType` (an attribute or child class) or `InheritedObjectType` of an access rule. For a complete delegation example, see [New-OZOADExtendedRightsMap](New-OZOADExtendedRightsMap.md).
+
+This command creates the schema GUID map and saves it in a variable.
+
+### Example 2: Look up one class
+
 ```powershell
-$guidMap = New-OZOADGuidMap
-$guidMap["user"]          # the user class
-$guidMap["telephoneNumber"] # the telephoneNumber attribute
+$guidMap = New-OZOADGuidMap; $guidMap["user"]
 ```
 
+This command creates the map and returns the `schemaIDGUID` of the `user` class. Look up an attribute the same way, for example `$guidMap["telephoneNumber"]`.
+
+## Parameters
+
+### -Credential
+
+Specifies the credential to query with. If you omit this parameter, the function uses the current user's credentials.
+
+#### Parameter properties
+
+| | |
+|---|---|
+| Type: | PSCredential |
+| Default value: | None |
+| Supports wildcards: | False |
+| DontShow: | False |
+
+#### Parameter sets
+
+(All)
+
+| | |
+|---|---|
+| Position: | 1 |
+| Mandatory: | False |
+| Value from pipeline: | False |
+| Value from pipeline by property name: | False |
+| Value from remaining arguments: | False |
+
+### -Server
+
+Specifies the domain or domain controller to query. If you omit this parameter, the function uses the current domain.
+
+#### Parameter properties
+
+| | |
+|---|---|
+| Type: | String |
+| Default value: | None |
+| Supports wildcards: | False |
+| DontShow: | False |
+
+#### Parameter sets
+
+(All)
+
+| | |
+|---|---|
+| Position: | 0 |
+| Mandatory: | False |
+| Value from pipeline: | False |
+| Value from pipeline by property name: | False |
+| Value from remaining arguments: | False |
+
+### CommonParameters
+
+This function supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutBuffer, -OutVariable, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_commonparameters).
+
+## Inputs
+
+### None
+
+You can't pipe objects to this function.
+
 ## Outputs
-`System.Collections.Hashtable`
+
+### System.Collections.Hashtable
+
+The function returns a hashtable whose keys are `lDAPDisplayName` values and whose values are GUIDs.
 
 ## Notes
-Requires the ActiveDirectory module (RSAT).
+
+- This function requires the ActiveDirectory module, part of the Remote Server Administration Tools (RSAT).
+- Use a value as the `ObjectType` (an attribute or child class) or `InheritedObjectType` GUID of an `ActiveDirectoryAccessRule`.
+
+## Related Links
+
+- [New-OZOADExtendedRightsMap](New-OZOADExtendedRightsMap.md)
+- [Get-ADObject](https://learn.microsoft.com/powershell/module/activedirectory/get-adobject)
+- [ActiveDirectoryAccessRule class](https://learn.microsoft.com/dotnet/api/system.directoryservices.activedirectoryaccessrule)

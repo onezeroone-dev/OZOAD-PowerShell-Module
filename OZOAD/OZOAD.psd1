@@ -15,7 +15,7 @@
     # Company or vendor of this module
     CompanyName = 'One Zero One'
     # Copyright statement for this module
-    Copyright = 'Copyright (c) One Zero One. This module is released under the terms of the GNU General Public License ("GPL") version 2.0.'
+    Copyright = 'Copyright (C) 2025-2026 Andy Lievertz. Licensed under the GNU General Public License, version 2 only (GPL-2.0-only).'
     # Description of the functionality provided by this module
     Description = 'One Zero One Active Directory functions'
     # Minimum version of PowerShell required by this module
