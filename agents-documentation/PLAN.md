@@ -44,9 +44,9 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` pending · `[-]` dropped
   audit; test repairs (139 tests, D9).
 - [x] **M7b: Live PowerShell 7 run** (2026-12-08): 29/29 on PS 7.6.10 in
   the rebuilt lab (D8).
-- [ ] **M8: Release**: v1.1.0 is confirmed (D3). Contesta's unit rerun and
-  the integration gate passed (2026-12-07/08); next merge-release, then the
-  human code-signs and publishes.
+- [~] **M8: Release**: merged (PR #2) and GitHub release v1.1.0 on
+  2026-12-08, after Contesta's unit and integration gates; the human
+  code-signs and publishes to the Gallery.
 
 ## Plan variants
 

@@ -2,6 +2,14 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-08 (release)
+
+- Agents: consultant, Contesta
+- Contesta's integration gate on the rebuilt AD lab: 29/29 on 5.1 and
+  PowerShell 7. Merged PR #2 (squash) and released v1.1.0:
+  https://github.com/onezeroone-dev/OZOAD-PowerShell-Module/releases/tag/v1.1.0
+  `development` rebuilt. Next: the human signs and publishes.
+
 ## 2026-12-07
 
 - Agents: consultant, Commela, Lawra, Contesta, Pshelly
