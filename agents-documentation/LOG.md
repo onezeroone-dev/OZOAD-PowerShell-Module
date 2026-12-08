@@ -2,6 +2,13 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-08 (verified upgrade docs)
+
+- Agents: consultant, Pshelly, PaulBlart, Commela
+- Replaced the unsafe CHANGELOG upgrade steps with a tested, reviewed
+  `Documentation/Verified-Upgrade.md` (thumbprints, every file, dependencies,
+  installs exactly the checked files). Suite unchanged and passing.
+
 ## 2026-12-08 (published)
 
 - Agents: consultant

@@ -1,6 +1,6 @@
 # Status: resume here
 
-Last handoff: 2026-12-07
+Last handoff: 2026-12-08
 
 OZOAD **1.1.0** is released and published: GitHub v1.1.0 and the
 PowerShell Gallery (`Find-Module` shows 1.1.0, published 2026-12-08, signed
@@ -26,6 +26,15 @@ the rebuilt AD lab").
 
 ## Next steps
 
+0. **Docs change on `development`, not on `main` (2026-12-08):** Commela
+   replaced the CHANGELOG's unsafe upgrade steps (they verified one download
+   and installed another, checked only `*.psm1` by CN, and used
+   `-SkipPublisherCheck`; PaulBlart's finding M2 in OZOFiles) with a pointer
+   to the new `Documentation/Verified-Upgrade.md`, written and tested by
+   Pshelly and reviewed by PaulBlart (shared source:
+   `~/Git/Orchestrator/claude/knowledge/verified-module-upgrade-public.md`).
+   Unit suite still passes in both editions (Commela's run). **Ask the
+   human:** merge to `main` without a Gallery release (docs only)?
 1. **OZO-Lab** can raise its OZOAD 1.0.0 pin (OZO-Lab's own next step;
    mind the code-signing certificate change, CHANGELOG "Upgrading").
 2. **Integration-test robustness (Pshelly, not blocking):** the findings at
