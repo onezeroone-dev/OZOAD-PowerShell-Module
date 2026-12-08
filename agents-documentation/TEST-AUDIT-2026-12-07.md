@@ -59,3 +59,24 @@ contradicts D7 and the test file's header.
 Each new test should be proven red against its mutant. The mutation
 harness was in the session scratchpad and may be gone; Contesta can
 rebuild it.
+
+## Rerun after the test repairs (2026-12-07)
+
+**Verdict: Green and sound (unit suite).** Module code byte-identical to
+the audited version (`git diff` of `OZOAD/` empty). New runner
+`Tests/Invoke-UnitTests.ps1`: 139 passed, 0 failed, 0 skipped, exit 0, on
+PS 7.6.10 (also with `-NonInteractive`) and 5.1.26100.9818 (clean
+PSModulePath). Runner exit codes tested in scratch copies on both editions:
+one failure 1, twelve failures 12, unparsable test file 1, throwing
+BeforeAll 140, skips 0 with a warning naming each; elevation refusal
+verified by reading only.
+
+Mutation rerun on a fresh export: every earlier survivor now killed (C1,
+D2, D2c, B1, B2, B4, M1-M4, P1-P3, I2), plus new D3, S1, G1, K1, R1-R3 (the
+D5 binding bug now has a unit test that fails on the old code). Only I1
+survives (accepted, finding 8).
+
+Notes: the stub guard reads literal command names only (a dynamic
+`& $cmd` call would slip past; none exists); the "What if:" line still
+prints. **Pending:** the integration set, including Pshelly's two new F9
+tests, on the rebuilt lab; ideally also as the PowerShell 7 live run.
