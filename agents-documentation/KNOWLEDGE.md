@@ -34,9 +34,10 @@ Labels: **Verified** (observed or tested, with evidence) · **Inferred**
   - Pester 6.2.0 is installed for the current user in both editions on this
     host (2026-12-03). Windows PowerShell has its own module path, so it needs
     its own install. The inbox Pester 3.4.0 can't run the suite.
-  - The lab client has Pester 6.2.0 (copied from this host) and 5.7.1
-    (Gallery), both in Program Files.
-  - **Verified**.
+  - The lab client had Pester 6.2.0 and 5.7.1 on 2026-12-03, but the lab
+    was rebuilt on 2026-12-07 and those additions are gone (Contesta,
+    2026-12-07): reinstall Pester on the client before an integration run.
+  - **Verified** (host); the lab state changes with each rebuild.
 - **PSScriptAnalyzer 1.25.0** is installed on this host. The suite runs it on
   `OZOAD/` with severity Error and Warning, and gets zero findings.
   **Verified**.

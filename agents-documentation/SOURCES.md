@@ -9,3 +9,5 @@
 | [OZO AD Lab Part I: Introduction](https://onezeroone.dev/active-directory-lab-part-i-introduction/) | 2026-12-03 | The human's public write-up of the lab used for the integration tests, including the default lab credential. | Current |
 | `OZO-AD-Lab/Builds/*` (Orchestrator workspace) | 2026-12-03 | The lab domain is `contoso.com`/`CONTOSO`; the client joins via unattended setup; the OU layout and delegations. | Current |
 | Lab VMs, `SoftwareLicensingProduct` | 2026-12-03 | Windows 11 Enterprise Evaluation lasts 90 days (expires 2026-12-27) and Windows Server 2025 Evaluation 180 days (expires 2027-03-27). | Current |
+| [TEST-AUDIT-2026-12-07.md](TEST-AUDIT-2026-12-07.md) | 2026-12-07 | Contesta's audit: hollow and missing tests, mutation results | Current |
+| [../../claude/global-projects/ozo-systems-automation/LICENCE-SWEEP-2026-12-07.md](../../claude/global-projects/ozo-systems-automation/LICENCE-SWEEP-2026-12-07.md) | 2026-12-07 | Licence notice texts and years (2025-2026) | Current |

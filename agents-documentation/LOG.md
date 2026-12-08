@@ -2,6 +2,16 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-07
+
+- Agents: consultant, Commela, Lawra, Contesta, Pshelly
+- Commela: notices (copyright, GPL-2.0-only header, LICENSE copy), README
+  rewrite, SECURITY.md, help and docs pages; Lawra: clear with nits
+  (fixed). Consultant added `.gitattributes`.
+- Contesta: "Green but hollow" (111/111, no code defects); the human chose
+  to fix tests first (D9). Pshelly: 139 tests, new runner, each repaired
+  test proven red against its mutant. Integration run waits for the lab.
+
 ## 2026-12-03 (wrap-up)
 
 - Moved all OZO AD Lab knowledge to the Orchestrator repo

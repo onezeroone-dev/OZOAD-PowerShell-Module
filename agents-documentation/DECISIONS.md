@@ -145,3 +145,13 @@ supersedes the old one, and note that in the old entry.
     used and abused").
   - The human is an active collaborator and is happy to handle installs.
 - **Revisit if:** The human asks the consultant to manage the lab.
+
+## D9: Fix the hollow tests before releasing 1.1.0 (2026-12-07)
+
+- **Decision (the human):** Contesta rated the suite "Green but hollow"
+  (no code defects); fix the tests before releasing, with no module code
+  changes. Run the integration set again once the rebuilt AD lab is ready,
+  asking the human first.
+- **Alternatives:** release 1.1.0 now and fix the tests in 1.1.1.
+- **Why:** the testing standard: a test that can't fail proves nothing,
+  and two backwards-compatibility promises (D2) had no test.

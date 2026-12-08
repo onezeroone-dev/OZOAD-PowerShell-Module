@@ -1,67 +1,53 @@
 # Status: resume here
 
-Last handoff: 2026-12-03
+Last handoff: 2026-12-07
 
-OZOAD v1.1.0 is complete, and it's verified on Windows PowerShell 5.1, both
-with mocks and against a real domain (the OZO AD Lab). The only remaining
-work is the release.
-
-**What v1.1.0 contains**
-- Every finding in [REVIEW-2026-12-02.md](REVIEW-2026-12-02.md) is fixed, with
-  backwards compatibility preserved ([DECISIONS.md](DECISIONS.md) D2).
-- `Get-OZOADComputers` and `Get-OZOADUsers` are renamed to the singular form;
-  the old names remain as aliases.
-- The human confirmed the version (1.1.0, D3) and keeping `RequiredModules`
-  (D6).
-
-**Test results** (all 2026-12-03, after the last code change)
-- **Unit tests** (`Tests/OZOAD.Tests.ps1`):
-  - 111 of 111 pass on host `ZA-XPS-8940` under PowerShell 7.6.10 and under
-    Windows PowerShell 5.1.
-  - 110 pass on the lab client (PS 5.1 with RSAT). One is skipped there
-    because PSScriptAnalyzer isn't installed.
-  - Tried with Pester 6.2.0 and 5.7.1.
-- **Integration tests** (`Tests/OZOAD.Integration.Tests.ps1`): 28 of 28 pass
-  against `dc.contoso.com` under PS 5.1, and the clean-up leaves nothing
-  behind.
-- **A real bug found live, now fixed and tested:** AD objects piped into
-  `Set-OZOADPad` or `Get-OZOADBitLockerRecovery` didn't bind (D5, and
-  [KNOWLEDGE.md](KNOWLEDGE.md), "Pitfalls").
-
-**How to run the tests** is in the README's "Testing" section and in
-KNOWLEDGE.md. Use of the lab is documented globally in
-`~/Git/Orchestrator/claude/labs/ozo-ad-lab.md`. The lab VMs were shut down at
-the end of the 2026-12-03 session.
+OZOAD **1.1.0** is finished but not yet released (the Gallery still has
+1.0.0). The code is unchanged since 2026-12-03, when it passed 111 unit
+tests and 28 integration tests against the OZO AD Lab. On 2026-12-07:
+Commela brought the help, README, docs pages and notices to the house
+standard (copyright in the human's name, GPL-2.0-only header, LICENSE in
+the module folder, SECURITY.md; Lawra: clear with nits, fixed); the
+consultant added `.gitattributes`; Contesta audited the suite ("Green but
+hollow", [TEST-AUDIT-2026-12-07.md](TEST-AUDIT-2026-12-07.md)), and the
+human chose to fix the tests before releasing (D9). Pshelly repaired them
+and added `Tests/Invoke-UnitTests.ps1`: **139 passed** in pwsh 7.6.10 and
+5.1.26100.9818 (Pshelly's and Commela's runs; every repaired test proven
+red against its mutant).
 
 ## Blocker
 
-None.
+The integration run waits for the human: the AD lab is being rebuilt
+(2026-12-07). **Ask the human** before running it.
 
 ## Next steps
 
-1. **Check that the work is committed.** The human said on 2026-12-03 that
-   they would commit all pending changes.
-   - Run `git status` and `git log --oneline -5` to confirm.
-   - `debug.log` is kept locally but ignored by `.gitignore`, at the human's
-     request.
-2. **Optional:** ask Commela to check the new help and comments in
-   `OZOAD/OZOAD.psm1` against the house style. Rerun
-   `Invoke-Pester -Path .\Tests` after any edit; it should report 111 passed
-   and 28 skipped.
-3. **Release (the human does this).** The human squash-merges, code-signs
-   and publishes to the PowerShell Gallery. If the release date isn't
-   2026-12-03, offer to update the date in the CHANGELOG row first.
-4. **Optional: a live run under PowerShell 7.** The human doesn't consider it
-   critical (D8). If it's wanted, ask the human to install PowerShell 7 on
-   the lab client, then run the integration tests with `pwsh` instead of
-   `powershell.exe`.
+1. **Contesta's official unit rerun** was started at the end of the
+   2026-12-07 session. If her verdict isn't recorded in
+   [TEST-AUDIT-2026-12-07.md](TEST-AUDIT-2026-12-07.md) or LOG.md, run her
+   again: the new runner in both editions (KNOWLEDGE.md, "Environment and
+   commands"; expect 139 passed), and confirm the mutants C1, D2, B1, B2,
+   B4, M1-M4, P1-P3 and I2 are now killed.
+2. **Ask the human** whether the AD lab is rebuilt. If yes, Contesta
+   installs Pester 5.5+ on the lab client and runs
+   `Tests/OZOAD.Integration.Tests.ps1` (29 tests) under 5.1 against
+   `dc.contoso.com`, following `~/Git/Orchestrator/claude/labs/ozo-ad-lab.md`.
+   Two tests are new and unrun: a wrong password for the test user must
+   be refused, and `-Server "ozoad-no-such-dc.invalid"` must fail. The
+   wrong-password test assumes the lockout threshold is above 1.
+3. **merge-release** (ask the human first): v1.1.0. Set the CHANGELOG 1.1.0
+   date (now 2026-Dec-07) to the real release date first. Then the human
+   signs and publishes; afterwards OZO-Lab can raise its OZOAD 1.0.0 pin.
+4. **Optional:** a live PowerShell 7 run in the lab (D8).
+5. **Later (Lawra, PaulBlart):** OZOAD reads BitLocker recovery passwords
+   and user objects in bulk; the README could add a note on handling that
+   output (don't log it, don't export it to shared places).
 
 ## Done but unverified
 
-- A live run under PowerShell 7 (Core). The unit tests pass on PowerShell
-  7.6.10, but the lab VMs have only 5.1.
+- Pshelly's two new integration tests (step 2).
+- A live run under PowerShell 7 (the unit tests pass on 7.6.10).
 
 ## Open questions
 
-- **Lab expiry.** The lab client's evaluation expires on **2026-12-27**. After
-  that, integration tests need the human to rebuild the lab first (D8).
+- None besides the lab timing (step 2).

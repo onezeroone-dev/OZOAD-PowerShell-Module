@@ -39,8 +39,12 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` pending · `[-]` dropped
   on the OZO AD Lab under PS 5.1. It found and fixed the pipeline-binding bug
   (DECISIONS.md D5). Done 2026-12-03. A live PS 7 run is optional; the human
   installs PS 7 in the lab if it's wanted (D8).
-- [ ] **M8: Release**: v1.1.0 is confirmed (D3). The human squash-merges,
-  code-signs and publishes to the PowerShell Gallery.
+- [x] **M9: Release readiness** (2026-12-07): notices, SECURITY.md and docs
+  to the house standard (Commela; Lawra: clear with nits, fixed); Contesta's
+  audit; test repairs (139 tests, D9).
+- [ ] **M8: Release**: v1.1.0 is confirmed (D3). Waits for Contesta's
+  official rerun and the integration run on the rebuilt lab; then
+  merge-release, and the human code-signs and publishes.
 
 ## Plan variants
 
