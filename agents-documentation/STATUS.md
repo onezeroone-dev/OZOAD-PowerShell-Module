@@ -2,8 +2,10 @@
 
 Last handoff: 2026-12-07
 
-OZOAD **1.1.0** is released on GitHub (v1.1.0, 2026-12-08) and waits
-for the human to sign and publish it (the Gallery still has 1.0.0). The code is unchanged since 2026-12-03, when it passed 111 unit
+OZOAD **1.1.0** is released and published: GitHub v1.1.0 and the
+PowerShell Gallery (`Find-Module` shows 1.1.0, published 2026-12-08, signed
+by the human; the first attempt failed until RSAT was installed on the
+publishing machine, see KNOWLEDGE.md "Pitfalls"). The code is unchanged since 2026-12-03, when it passed 111 unit
 tests and 28 integration tests against the OZO AD Lab. On 2026-12-07:
 Commela brought the help, README, docs pages and notices to the house
 standard (copyright in the human's name, GPL-2.0-only header, LICENSE in
@@ -24,12 +26,8 @@ the rebuilt AD lab").
 
 ## Next steps
 
-1. **The human** signs 1.1.0 and publishes it to the PowerShell Gallery.
-   Merged (PR #2) and released on GitHub on 2026-12-08:
-   https://github.com/onezeroone-dev/OZOAD-PowerShell-Module/releases/tag/v1.1.0
-   Confirm with `Find-Module OZOAD -RequiredVersion 1.1.0`, then mark M8
-   done in PLAN.md. Afterwards OZO-Lab can raise its OZOAD 1.0.0 pin
-   (mind the code-signing certificate change: CHANGELOG, "Upgrading").
+1. **OZO-Lab** can raise its OZOAD 1.0.0 pin (OZO-Lab's own next step;
+   mind the code-signing certificate change, CHANGELOG "Upgrading").
 2. **Integration-test robustness (Pshelly, not blocking):** the findings at
    the end of the audit file's integration section, including a
    `Tests/Invoke-IntegrationTests.ps1` runner and the RSAT install line in

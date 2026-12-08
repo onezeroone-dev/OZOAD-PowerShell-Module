@@ -2,6 +2,13 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-08 (published)
+
+- Agents: consultant
+- First publish failed: `Test-ModuleManifest` needs RSAT's ActiveDirectory
+  on the publishing machine; the human installed it and published 1.1.0
+  (`Find-Module` confirms).
+
 ## 2026-12-08 (release)
 
 - Agents: consultant, Contesta
