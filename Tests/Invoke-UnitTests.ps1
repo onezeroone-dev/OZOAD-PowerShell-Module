@@ -2,21 +2,30 @@
     .SYNOPSIS
     Runs the OZOAD unit tests.
     .DESCRIPTION
-    Imports Pester 5.5 or later explicitly, because Windows PowerShell 5.1 ships with Pester 3.4, then runs Tests\OZOAD.Tests.ps1. The unit tests need no AD domain: a stub ActiveDirectory module stands in for the real one and every AD cmdlet is mocked. Run the script in both PowerShell 7 and Windows PowerShell 5.1, in a console window rather than a background job or remote session.
+    The Invoke-UnitTests.ps1 script imports Pester 5.5 or later explicitly, because Windows PowerShell 5.1 ships with Pester 3.4, and then runs Tests\OZOAD.Tests.ps1. The unit tests need no Active Directory domain: a stub ActiveDirectory module stands in for the real one, and every AD cmdlet is mocked. Run the script in both PowerShell 7 and Windows PowerShell 5.1, in a console window rather than a background job or remote session.
 
     As a second safety layer behind the stub, the script refuses to run in an elevated session, so a test that reached a real ActiveDirectory cmdlet couldn't change anything that needs Administrator rights.
 
-    The integration tests (Tests\OZOAD.Integration.Tests.ps1) aren't run; they need a lab domain and are run as described in the README.
+    The script doesn't run the integration tests (Tests\OZOAD.Integration.Tests.ps1), which need a lab domain; the README describes how to run them.
 
     The script exits with 0 only when the whole run passed. Otherwise it exits with the number of failed tests, containers and blocks (at least 1), so a test file that fails to load also fails the run. It writes a warning naming each skipped test, with the reason given to Set-ItResult -Skipped -Because, if any; skipped tests don't change the exit code.
     .PARAMETER Output
     Specifies the Pester output verbosity: None, Normal, Detailed or Diagnostic. The default is Normal.
     .EXAMPLE
     pwsh -NoProfile -File .\Tests\Invoke-UnitTests.ps1
-    Runs the unit tests in PowerShell 7.
+    This command runs the unit tests in PowerShell 7.
     .EXAMPLE
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Tests\Invoke-UnitTests.ps1
-    Runs the unit tests in Windows PowerShell 5.1.
+    This command runs the unit tests in Windows PowerShell 5.1. The Bypass execution policy applies only to this process.
+    .EXAMPLE
+    .\Tests\Invoke-UnitTests.ps1 -Output Detailed
+    This command runs the unit tests in the current session and shows the result of each test.
+    .INPUTS
+    None. You can't pipe objects to this script.
+    .OUTPUTS
+    None. The script writes Pester's report to the console and sets the process exit code.
+    .NOTES
+    Run the script from a session that isn't elevated. Pester 5.5 or later must be installed for each PowerShell edition you run it in, because Windows PowerShell has its own module path.
 #>
 
 # Parameters
@@ -45,7 +54,7 @@ ForEach ($Test in @($Result.Skipped | Where-Object { $null -ne $_ })) {
     $Reason = (@($Test.ErrorRecord | Where-Object { $null -ne $_ } | ForEach-Object { $_.Exception.Message -replace '^is skipped(, because |$)', '' } | Where-Object { [String]::IsNullOrWhiteSpace($_) -eq $false }) -join "; ")
     # Determine if no reason was recorded
     If ([String]::IsNullOrEmpty($Reason) -eq $true) {
-        # No reason; say so
+        # No reason was recorded; say so
         $Reason = "no reason given"
     }
     # Warn, naming the test and the reason

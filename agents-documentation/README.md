@@ -45,6 +45,7 @@ list, so keep it accurate and don't remove past contributors.
 - Pshelly: PowerShell expert; 1.1.0 review, fixes and test suites
 - Commela: comments, help, README and documentation pages
 - Lawra: licensing review (2026-12-07)
+- Contesta: test audit and official runs (2026-12-07)
 
 ## Project handoff rules
 

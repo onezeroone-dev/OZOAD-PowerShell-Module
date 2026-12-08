@@ -56,7 +56,7 @@ pwsh -NoProfile -File .\Tests\Invoke-UnitTests.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Tests\Invoke-UnitTests.ps1
 ```
 
-The runner exits with 0 when every test passed and with 1 or more otherwise, warns about any skipped test, and refuses to run in an elevated session.
+The runner exits with 0 when every test passed and otherwise with the number of failures (at least 1). It writes a warning for each skipped test, and refuses to run in an elevated session.
 
 The runner doesn't run the integration tests. They run against a real test domain, such as the [OZO AD Lab](https://onezeroone.dev/active-directory-lab-part-i-introduction/). They create and then remove an OU tree, a user, a group and two stand-in BitLocker recovery objects, so never run them against a production domain. Run them as a Domain Admin on a domain-joined computer with RSAT:
 
@@ -84,4 +84,4 @@ This module is free software, released under the [GNU General Public License, ve
 Microsoft, Windows, PowerShell, Active Directory and BitLocker are trademarks of the Microsoft group of companies. Claude and Claude Code are trademarks of Anthropic. This project isn't affiliated with, sponsored by or endorsed by any of these organisations; their names are used only to identify the software that the module works with or was built with.
 
 ## Acknowledgements
-The maintainer wrote version 1.0.0 of this module. Version 1.1.0 was developed with Claude (Anthropic) through Claude Code, working as a consultant alongside the agents Pshelly (PowerShell review) and Commela (comments and documentation). The consultant and both agents are Claude, run with different instructions. The maintainer directed and reviewed all of this work and remains responsible for it.
+The maintainer wrote version 1.0.0 of this module. Version 1.1.0 was developed with Claude (Anthropic) through Claude Code, working as a consultant alongside the agents Pshelly (PowerShell review, fixes and test suites), Commela (comments and documentation), Lawra (licensing review) and Contesta (test audit). The consultant and all four agents are Claude, run with different instructions. The maintainer directed and reviewed all of this work and remains responsible for it.
