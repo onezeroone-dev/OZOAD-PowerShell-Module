@@ -1,7 +1,9 @@
 # STUB ACTIVEDIRECTORY MODULE
-# Stands in for the real ActiveDirectory (RSAT) module on machines without it, so OZOAD can be imported and its
-# AD calls mocked by Pester. Each stub declares only the parameters OZOAD uses, and throws if a test forgets to mock it.
-# OZOAD.Tests.ps1 puts this folder on PSModulePath only when the real module isn't installed.
+# Stands in for the real ActiveDirectory (RSAT) module, so OZOAD can be imported and its AD calls mocked by Pester.
+# Each stub declares only the parameters OZOAD uses, and throws if a test forgets to mock it.
+# OZOAD.Tests.ps1 always loads this module in place of the real one, even where RSAT is installed (DECISIONS.md D7).
+# Any AD cmdlet OZOAD calls must be stubbed here; OZOAD.Tests.ps1 checks that, because an unstubbed one would load the
+# real module instead of failing.
 
 # Throw-OZOStubNotMocked function
 Function Throw-OZOStubNotMocked {

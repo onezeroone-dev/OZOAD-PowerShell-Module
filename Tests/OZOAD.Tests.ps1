@@ -1,6 +1,8 @@
 # OZOAD UNIT TESTS
-# Run from the repo root with: Invoke-Pester -Path .\Tests
-# Needs Pester 5 or later. Runs without an AD domain: every ActiveDirectory cmdlet is mocked. A stub ActiveDirectory
+# Run with the runner, in PowerShell 7 and Windows PowerShell 5.1, from a session that isn't elevated:
+#   pwsh -NoProfile -File .\Tests\Invoke-UnitTests.ps1
+#   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Tests\Invoke-UnitTests.ps1
+# Needs Pester 5.5 or later. Runs without an AD domain: every ActiveDirectory cmdlet is mocked. A stub ActiveDirectory
 # module (Tests\Stubs) always stands in for the real one, even where RSAT is installed, so parameter binding (the real
 # cmdlets convert -Identity to AD objects) and results are the same on every machine. Live behaviour is covered by
 # OZOAD.Integration.Tests.ps1.
@@ -18,6 +20,10 @@ BeforeAll {
     $script:repoRoot     = (Split-Path -Path $PSScriptRoot -Parent)
     $script:manifestPath = (Join-Path -Path $script:repoRoot -ChildPath "OZOAD\OZOAD.psd1")
     Import-Module -Name $script:manifestPath -Force -ErrorAction Stop
+    # A server and credential for the connection tests; their names differ from the AD cmdlets' Server and Credential
+    # parameters, because a mock filter that reads an unbound parameter would find a test variable of the same name instead
+    $script:testServer     = "dc1.contoso.com"
+    $script:testCredential = [PSCredential]::new("contoso\tester", [System.Security.SecureString]::new())
 }
 
 AfterAll {
@@ -137,6 +143,14 @@ Describe "<FunctionName>" -ForEach @(
             $null = & $FunctionName @splat
             Should -Invoke -CommandName $AdCommand -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { $Properties -contains "createTimeStamp" }
         }
+        It "requests every property from AD by default when returning all" {
+            $null = & $FunctionName
+            Should -Invoke -CommandName $AdCommand -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { $PesterBoundParameters.ContainsKey("Identity") -eq $false -and @($PesterBoundParameters.Properties) -contains "*" }
+        }
+        It "asks AD for every result, with no size limit, when returning all" {
+            $null = & $FunctionName
+            Should -Invoke -CommandName $AdCommand -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { $PesterBoundParameters.ContainsKey("ResultSetSize") -and $null -eq $PesterBoundParameters.ResultSetSize }
+        }
     }
 
     Context "Input" {
@@ -234,16 +248,24 @@ Describe "<FunctionName>" -ForEach @(
             $null = & $FunctionName -SearchBase "OU=Test,DC=contoso,DC=com"
             Should -Invoke -CommandName $AdCommand -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { $SearchBase -eq "OU=Test,DC=contoso,DC=com" }
         }
-        It "passes Server and Credential to AD" {
-            $credential = [PSCredential]::new("contoso\tester", (ConvertTo-SecureString -String "x" -AsPlainText -Force))
+        It "ignores SearchBase when names are given" {
             $splat = @{ $ListParameter = "PC-A" }
-            $null = & $FunctionName @splat -Server "dc1.contoso.com" -Credential $credential
-            Should -Invoke -CommandName $AdCommand -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { $Server -eq "dc1.contoso.com" -and $Credential.UserName -eq "contoso\tester" }
+            $null = & $FunctionName @splat -SearchBase "OU=Test,DC=contoso,DC=com"
+            Should -Invoke -CommandName $AdCommand -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { $PesterBoundParameters.ContainsKey("SearchBase") -eq $false }
+        }
+        It "passes Server and Credential to AD when names are given" {
+            $splat = @{ $ListParameter = "PC-A" }
+            $null = & $FunctionName @splat -Server $testServer -Credential $testCredential
+            Should -Invoke -CommandName $AdCommand -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { $PesterBoundParameters.Server -eq "dc1.contoso.com" -and $PesterBoundParameters.Credential.UserName -eq "contoso\tester" }
+        }
+        It "passes Server and Credential to AD when returning all" {
+            $null = & $FunctionName -Server $testServer -Credential $testCredential
+            Should -Invoke -CommandName $AdCommand -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { $PesterBoundParameters.Server -eq "dc1.contoso.com" -and $PesterBoundParameters.Credential.UserName -eq "contoso\tester" }
         }
         It "omits Server and Credential when they aren't given" {
             $splat = @{ $ListParameter = "PC-A" }
             $null = & $FunctionName @splat
-            Should -Invoke -CommandName $AdCommand -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { [String]::IsNullOrEmpty($Server) -and $null -eq $Credential }
+            Should -Invoke -CommandName $AdCommand -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { $PesterBoundParameters.ContainsKey("Server") -eq $false -and $PesterBoundParameters.ContainsKey("Credential") -eq $false }
         }
     }
 
@@ -299,8 +321,29 @@ Describe "Get-OZOADBitLockerRecovery" {
     It "accepts several computers from the pipeline" {
         @("PC-A","PC-B" | Get-OZOADBitLockerRecovery).Count | Should -Be 4
     }
-    It "accepts AD computer objects from the pipeline" {
+    It "accepts objects with a Name property, such as Select-Object output, from the pipeline" {
         @([PSCustomObject]@{ Name = "PC-A" } | Get-OZOADBitLockerRecovery).Count | Should -Be 2
+        Should -Invoke -CommandName Get-ADComputer -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { "$Identity" -eq "PC-A" }
+    }
+    It "accepts AD computer objects, which report an empty ComputerName property, from the pipeline" {
+        # Like a real ADComputer: it reports an empty value for any property name it doesn't have, and its text form is its DN
+        $dn = "CN=PC-A,OU=Test,DC=contoso,DC=com"
+        $adComputer = [PSCustomObject]@{ Name = "PC-A"; ComputerName = @(); DistinguishedName = $dn }
+        $adComputer | Add-Member -MemberType ScriptMethod -Name ToString -Value { $this.DistinguishedName } -Force
+        @($adComputer | Get-OZOADBitLockerRecovery).Count | Should -Be 2
+        Should -Invoke -CommandName Get-ADComputer -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { "$Identity" -eq "CN=PC-A,OU=Test,DC=contoso,DC=com" }
+    }
+    It "takes ComputerName from the AD object, not from the input" {
+        Mock -CommandName Get-ADComputer -ModuleName OZOAD -ParameterFilter { "$Identity" -eq "CN=PC-A,OU=Test,DC=contoso,DC=com" } -MockWith {
+            [PSCustomObject]@{ Name = "PC-A"; DistinguishedName = "CN=PC-A,OU=Test,DC=contoso,DC=com" }
+        }
+        $results = @(Get-OZOADBitLockerRecovery -ComputerName "CN=PC-A,OU=Test,DC=contoso,DC=com")
+        $results.Count | Should -Be 2
+        $results.ComputerName | Should -Be @("PC-A","PC-A")
+    }
+    It "passes Server and Credential to <_>" -ForEach @("Get-ADComputer","Get-ADObject") {
+        $null = Get-OZOADBitLockerRecovery -ComputerName "PC-A" -Server $testServer -Credential $testCredential
+        Should -Invoke -CommandName $_ -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { $PesterBoundParameters.Server -eq "dc1.contoso.com" -and $PesterBoundParameters.Credential.UserName -eq "contoso\tester" }
     }
     It "stops at a computer that can't be found by default, as v1.0.0 did" {
         { Get-OZOADBitLockerRecovery -ComputerName "PC-BAD" } | Should -Throw "*PC-BAD*"
@@ -332,6 +375,14 @@ Describe "New-OZOADExtendedRightsMap" {
     It "searches the configuration naming context" {
         $null = New-OZOADExtendedRightsMap
         Should -Invoke -CommandName Get-ADObject -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { $SearchBase -eq "CN=Configuration,DC=contoso,DC=com" }
+    }
+    It "asks only for control access rights that have a rights GUID" {
+        $null = New-OZOADExtendedRightsMap
+        Should -Invoke -CommandName Get-ADObject -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { $PesterBoundParameters.LDAPFilter -eq "(&(objectclass=controlAccessRight)(rightsguid=*))" }
+    }
+    It "passes Server and Credential to <_>" -ForEach @("Get-ADRootDSE","Get-ADObject") {
+        $null = New-OZOADExtendedRightsMap -Server $testServer -Credential $testCredential
+        Should -Invoke -CommandName $_ -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { $PesterBoundParameters.Server -eq "dc1.contoso.com" -and $PesterBoundParameters.Credential.UserName -eq "contoso\tester" }
     }
     It "skips entries with no display name instead of failing" {
         (New-OZOADExtendedRightsMap).Count | Should -Be 2
@@ -370,6 +421,24 @@ Describe "New-OZOADGuidMap" {
         $null = New-OZOADGuidMap
         Should -Invoke -CommandName Get-ADObject -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { $SearchBase -eq "CN=Schema,CN=Configuration,DC=contoso,DC=com" }
     }
+    It "asks only for schema objects that have a schemaIDGUID" {
+        $null = New-OZOADGuidMap
+        Should -Invoke -CommandName Get-ADObject -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { $PesterBoundParameters.LDAPFilter -eq "(schemaidguid=*)" }
+    }
+    It "skips entries with no lDAPDisplayName instead of failing" {
+        Mock -CommandName Get-ADObject -ModuleName OZOAD -MockWith {
+            [PSCustomObject]@{ lDAPDisplayName = "user"; schemaIDGUID = ([Guid]"bf967aba-0de6-11d0-a285-00aa003049e2").ToByteArray() }
+            [PSCustomObject]@{ lDAPDisplayName = $null;  schemaIDGUID = ([Guid]"11111111-1111-1111-1111-111111111111").ToByteArray() }
+            [PSCustomObject]@{ lDAPDisplayName = "";     schemaIDGUID = ([Guid]"22222222-2222-2222-2222-222222222222").ToByteArray() }
+        }
+        $map = New-OZOADGuidMap
+        $map.Count | Should -Be 1
+        $map["user"] | Should -Be ([Guid]"bf967aba-0de6-11d0-a285-00aa003049e2")
+    }
+    It "passes Server and Credential to <_>" -ForEach @("Get-ADRootDSE","Get-ADObject") {
+        $null = New-OZOADGuidMap -Server $testServer -Credential $testCredential
+        Should -Invoke -CommandName $_ -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { $PesterBoundParameters.Server -eq "dc1.contoso.com" -and $PesterBoundParameters.Credential.UserName -eq "contoso\tester" }
+    }
     It "stops with an error when the directory can't be reached" {
         Mock -CommandName Get-ADRootDSE -ModuleName OZOAD -MockWith { throw "Unable to contact the server." }
         { New-OZOADGuidMap } | Should -Throw "*Unable to contact the server*"
@@ -403,7 +472,7 @@ Describe "Set-OZOADPad" {
         @(Set-OZOADPad -OrganizationalUnitDN "OU=Root,DC=contoso,DC=com").Count | Should -Be 0
     }
     It "changes nothing with -WhatIf" {
-        Set-OZOADPad -OrganizationalUnitDN "OU=Root,DC=contoso,DC=com" -Disable -WhatIf 6>$null
+        Set-OZOADPad -OrganizationalUnitDN "OU=Root,DC=contoso,DC=com" -Disable -WhatIf
         Should -Invoke -CommandName Set-ADOrganizationalUnit -ModuleName OZOAD -Times 0
     }
     It "doesn't prompt by default, so unattended scripts keep working" {
@@ -432,8 +501,63 @@ Describe "Set-OZOADPad" {
         "OU=Root,DC=contoso,DC=com" | Set-OZOADPad
         Should -Invoke -CommandName Get-ADOrganizationalUnit -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { $SearchBase -eq "OU=Root,DC=contoso,DC=com" }
     }
-    It "accepts AD objects with a DistinguishedName from the pipeline" {
+    It "accepts objects with a DistinguishedName property, such as Select-Object output, from the pipeline" {
         [PSCustomObject]@{ DistinguishedName = "OU=Root,DC=contoso,DC=com" } | Set-OZOADPad
         Should -Invoke -CommandName Get-ADOrganizationalUnit -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { $SearchBase -eq "OU=Root,DC=contoso,DC=com" }
+    }
+    It "accepts AD OU objects, which report an empty OrganizationalUnitDN property, from the pipeline" {
+        # Like a real ADOrganizationalUnit: it reports an empty value for any property name it doesn't have, and its text form is its DN
+        $adOrganizationalUnit = [PSCustomObject]@{ Name = "Root"; OrganizationalUnitDN = @(); DistinguishedName = "OU=Root,DC=contoso,DC=com" }
+        $adOrganizationalUnit | Add-Member -MemberType ScriptMethod -Name ToString -Value { $this.DistinguishedName } -Force
+        $adOrganizationalUnit | Set-OZOADPad
+        Should -Invoke -CommandName Get-ADOrganizationalUnit -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { $SearchBase -eq "OU=Root,DC=contoso,DC=com" }
+    }
+    It "accepts the domain root as well as an OU" {
+        { Set-OZOADPad -OrganizationalUnitDN "DC=contoso,DC=com" } | Should -Not -Throw
+        Should -Invoke -CommandName Get-ADOrganizationalUnit -ModuleName OZOAD -Times 1 -Exactly -ParameterFilter { $SearchBase -eq "DC=contoso,DC=com" }
+    }
+    It "tells Set-ADOrganizationalUnit not to prompt, because Set-OZOADPad has already asked" {
+        Set-OZOADPad -OrganizationalUnitDN "OU=Root,DC=contoso,DC=com"
+        Should -Invoke -CommandName Set-ADOrganizationalUnit -ModuleName OZOAD -Times 2 -Exactly -ParameterFilter { $PesterBoundParameters.ContainsKey("Confirm") -and $PesterBoundParameters.Confirm -eq $false }
+    }
+    It "passes Server and Credential to <Command>" -ForEach @(
+        @{ Command = "Get-ADOrganizationalUnit"; Calls = 1 }
+        @{ Command = "Set-ADOrganizationalUnit"; Calls = 2 }
+    ) {
+        Set-OZOADPad -OrganizationalUnitDN "OU=Root,DC=contoso,DC=com" -Server $testServer -Credential $testCredential
+        Should -Invoke -CommandName $Command -ModuleName OZOAD -Times $Calls -Exactly -ParameterFilter { $PesterBoundParameters.Server -eq "dc1.contoso.com" -and $PesterBoundParameters.Credential.UserName -eq "contoso\tester" }
+    }
+}
+
+Describe "Test isolation" {
+    BeforeAll {
+        # The folder the stub ActiveDirectory module must be loaded from
+        $stubFolder = ((Join-Path -Path $PSScriptRoot -ChildPath "Stubs") + [System.IO.Path]::DirectorySeparatorChar)
+    }
+    It "loads the stub ActiveDirectory module, not the real one" {
+        $loaded = @(Get-Module -Name ActiveDirectory)
+        $loaded.Count | Should -Be 1
+        $loaded[0].Path.StartsWith($stubFolder, [System.StringComparison]::OrdinalIgnoreCase) | Should -BeTrue -Because ("ActiveDirectory was loaded from " + $loaded[0].Path)
+    }
+    It "resolves OZOAD's AD cmdlets to the stub module" {
+        $modulePath = & (Get-Module -Name OZOAD) { (Get-Command -Name Get-ADComputer).Module.Path }
+        "$modulePath".StartsWith($stubFolder, [System.StringComparison]::OrdinalIgnoreCase) | Should -BeTrue -Because ("Get-ADComputer resolved to " + $modulePath)
+    }
+    It "stubs every ActiveDirectory cmdlet that OZOAD calls, so none autoloads the real module" {
+        # The stub fails closed only for the cmdlets it defines; any other AD cmdlet would load the real module if installed
+        $parseErrors = $null
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path -Path $script:repoRoot -ChildPath "OZOAD\OZOAD.psm1"), [ref]$null, [ref]$parseErrors)
+        @($parseErrors).Where({ $null -ne $_ }).Count | Should -Be 0
+        $calledCommands = @($ast.FindAll({ Param ($node) $node -is [System.Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { $_.GetCommandName() } | Where-Object { $_ -match '^(ActiveDirectory\\)?[A-Za-z]+-AD[A-Za-z]+$' } | ForEach-Object { $_ -replace '^ActiveDirectory\\', '' } | Sort-Object -Unique)
+        $calledCommands.Count | Should -BeGreaterThan 0
+        $stubbedCommands = @((Get-Module -Name ActiveDirectory).ExportedFunctions.Keys)
+        @($calledCommands | Where-Object { $_ -notin $stubbedCommands }) | Should -BeNullOrEmpty
+    }
+    It "makes every stub fail closed when a test forgets to mock it" {
+        $stubbedCommands = @((Get-Module -Name ActiveDirectory).ExportedFunctions.Keys)
+        $stubbedCommands.Count | Should -BeGreaterThan 0
+        ForEach ($commandName in $stubbedCommands) {
+            { & ("ActiveDirectory\" + $commandName) } | Should -Throw "*was called without a Pester mock*" -Because ($commandName + " must fail closed")
+        }
     }
 }

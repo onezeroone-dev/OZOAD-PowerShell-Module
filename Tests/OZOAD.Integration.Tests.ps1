@@ -5,6 +5,9 @@
 # Run on a domain-joined machine with RSAT, as a Domain Admin. The tests create, then remove, an OU tree named
 # "OZOAD Integration Test", a test user and group, and two stand-in BitLocker recovery objects on this computer's
 # AD object. NEVER run them against a production domain.
+# They expect the OZO AD Lab's layout: an OU=Workstations OU at the domain root, a disabled Guest account, an
+# Administrator account, a computer object for this computer, and a domain controller with no BitLocker recovery
+# information. One test signs in once with a wrong password for the test user (not enough to lock it out).
 
 # Parameters
 Param (
@@ -120,8 +123,15 @@ Describe "OZOAD against a live domain" -Tag "Integration" -Skip:$skipIntegration
             $rows = @(Import-Csv -LiteralPath $path)
             $rows.SamAccountName | Should -Be @("Administrator",$testSam)
         }
-        It "queries with an alternate credential" {
+        It "queries with an alternate credential, and fails with a wrong one" {
+            # The right credential works; a wrong password for the same account must fail, which shows the credential is used
             (Get-OZOADUser -UserList $testSam -Server $Server -Credential $testCredential).SamAccountName | Should -Be $testSam
+            $wrongCredential = [PSCredential]::new($testCredential.UserName, (ConvertTo-SecureString -String ("Wrong!1" + [Guid]::NewGuid().ToString("N")) -AsPlainText -Force))
+            { Get-OZOADUser -UserList $testSam -Server $Server -Credential $wrongCredential } | Should -Throw
+        }
+        It "queries the domain controller given in -Server" {
+            # A server that can't exist must fail; if -Server were ignored, the query would reach this computer's own domain and succeed
+            { Get-OZOADUser -UserList $testSam -Server "ozoad-no-such-dc.invalid" } | Should -Throw
         }
         It "works through the v1.0.0 alias" {
             (Get-OZOADUsers -UserList $testSam -UserProperties "SamAccountName" -Server $Server).SamAccountName | Should -Be $testSam

@@ -5,10 +5,26 @@ Labels: **Verified** (observed or tested, with evidence) · **Inferred**
 
 ## Environment and commands
 
-- **Run the unit tests** from the repo root, in a console:
-  `Invoke-Pester -Path .\Tests`. The integration file is found too, but it
-  skips itself without a `Server`, so expect "Skipped 28". **Verified**
-  (2026-12-03: 111 pass on PS 7.6.10 and 5.1).
+- **Run the unit tests** from the repo root, in a console that isn't
+  elevated, in both editions:
+  `pwsh -NoProfile -File .\Tests\Invoke-UnitTests.ps1` and
+  `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Tests\Invoke-UnitTests.ps1`.
+  The runner imports Pester 5.5+, runs only `Tests\OZOAD.Tests.ps1`, refuses
+  elevation, warns about skips and sets the exit code (0 pass; otherwise
+  failed tests + containers + blocks, at least 1). Bare
+  `Invoke-Pester -Path .\Tests` still works but sets no exit code and also
+  discovers the integration file, which skips itself. **Verified**
+  (2026-12-07: 139 pass on PS 7 and 5.1, Pester 6.2.0).
+- **Unit-test safety layers** (after Contesta's 2026-12-07 audit): the stub
+  module fails closed for the cmdlets it defines; an AST guard test fails if
+  OZOAD.psm1 calls any `*-AD*` cmdlet the stub doesn't export (an unstubbed
+  one would autoload the real module, see
+  `~/Git/Orchestrator/claude/knowledge/powershell-pitfalls.md`); a canary
+  checks that ActiveDirectory and OZOAD's AD commands resolve to
+  `Tests\Stubs`; the runner refuses elevation. Connection-parameter filters
+  read `$PesterBoundParameters`, never a bare `$Server`/`$Credential`
+  (shadowing pitfall). Each new test was proven red against a mutant.
+  **Verified**.
 - **Run the integration tests** against a lab domain:
   `Invoke-Pester -Container (New-PesterContainer -Path .\Tests\OZOAD.Integration.Tests.ps1 -Data @{ Server = "dc.contoso.com" }) -Output Detailed`.
   Run them as a Domain Admin on a domain-joined machine with RSAT. Never run
