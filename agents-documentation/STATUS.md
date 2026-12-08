@@ -17,30 +17,31 @@ earlier surviving mutant now killed; see the audit file's "Rerun" section).
 
 ## Blocker
 
-The integration run waits for the human: the AD lab is being rebuilt
-(2026-12-07). **Ask the human** before running it.
+None. **Integration gate passed 2026-12-08** (Contesta: 29/29 on 5.1 and on
+PowerShell 7, the first live PS 7 run; see
+[TEST-AUDIT-2026-12-07.md](TEST-AUDIT-2026-12-07.md), "Integration run on
+the rebuilt AD lab").
 
 ## Next steps
 
-1. **Ask the human** whether the AD lab is rebuilt. If yes, Contesta
-   installs Pester 5.5+ on the lab client and runs
-   `Tests/OZOAD.Integration.Tests.ps1` (29 tests) under 5.1 against
-   `dc.contoso.com`, following `~/Git/Orchestrator/claude/labs/ozo-ad-lab.md`.
-   Two tests are new and unrun: a wrong password for the test user must
-   be refused, and `-Server "ozoad-no-such-dc.invalid"` must fail. The
-   wrong-password test assumes the lockout threshold is above 1.
-2. **merge-release** (ask the human first): v1.1.0. Set the CHANGELOG 1.1.0
-   date (now 2026-Dec-07) to the real release date first. Then the human
-   signs and publishes; afterwards OZO-Lab can raise its OZOAD 1.0.0 pin.
-3. **Optional:** make the lab run a PowerShell 7 live run too (D8).
-4. **Later (Lawra, PaulBlart):** OZOAD reads BitLocker recovery passwords
+1. **merge-release** (ask the human first): v1.1.0. Set the CHANGELOG
+   1.1.0 date (now 2026-Dec-07) to the release date first. The CHANGELOG
+   now opens with an "Upgrading from version 1.0.0 or earlier" note about
+   the new code-signing certificate (added 2026-12-08 in another session).
+   Then the human signs and publishes; afterwards OZO-Lab can raise its
+   OZOAD 1.0.0 pin.
+2. **Integration-test robustness (Pshelly, not blocking):** the findings at
+   the end of the audit file's integration section, including a
+   `Tests/Invoke-IntegrationTests.ps1` runner and the RSAT install line in
+   KNOWLEDGE.md.
+3. **Later (Lawra, PaulBlart):** OZOAD reads BitLocker recovery passwords
    and user objects in bulk; the README could add a note on handling that
    output (don't log it, don't export it to shared places).
 
 ## Done but unverified
 
-- Pshelly's two new integration tests (step 2).
-- A live run under PowerShell 7 (the unit tests pass on 7.6.10).
+- Nothing in the code. The integration tests' dependence on the lab's
+  layout (audit file) is a test-robustness item, not a code one.
 
 ## Open questions
 

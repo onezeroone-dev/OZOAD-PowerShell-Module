@@ -80,3 +80,32 @@ Notes: the stub guard reads literal command names only (a dynamic
 `& $cmd` call would slip past; none exists); the "What if:" line still
 prints. **Pending:** the integration set, including Pshelly's two new F9
 tests, on the rebuilt lab; ideally also as the PowerShell 7 live run.
+
+## Integration run on the rebuilt AD lab (2026-12-08)
+
+**Verdict: Green and sound (integration gate).** `Tests/OZOAD.Integration.Tests.ps1`
+on the lab client (`WIN-E8DC4EMS8HS`, RSAT ActiveDirectory installed that
+day) against `dc.contoso.com`, as CONTOSO\Administrator, Pester 5.9.2:
+**29/29 on Windows PowerShell 5.1.26100.1591 and 29/29 on PowerShell
+7.6.10** (the first live PS 7 run, D8), exit 0 both. Code and test files
+identical to `c999375` (hashes compared). Clean-up verified: AD object
+counts identical before and after.
+
+- Runs 1-2 were red for reasons outside the module: the ad-hoc runner set
+  `$ErrorActionPreference = 'Stop'` (false failures at `:93` and `:208`),
+  and the rebuilt lab has no `OU=Workstations` (`:97-101`). Contesta
+  created that OU and moved the client into it for run 3, then reverted.
+- Pshelly's two new tests are proven by mutants on the VM: removing the
+  Server pass-through (`OZOAD.psm1:35`) fails "queries the domain
+  controller given in -Server"; removing the Credential pass-through
+  (`:40`) fails the wrong-credential test and three others.
+- The rebuilt lab is unpopulated (3 OUs, 3 users); the lockout threshold
+  is 0, so the wrong-password test can't lock anyone out.
+
+Findings for Pshelly (not blocking): `:97-101` depends on `OU=Workstations`
+(create a computer under the test OU instead, or assert a count above 0);
+`:93` and `:208` depend on the caller's error preference (pass
+`-ErrorAction Continue`); `:157-162` passes on the "no recovery
+information" warning in this domain (narrow the title or match the
+warning); add `Tests/Invoke-IntegrationTests.ps1` and the RSAT install
+line to KNOWLEDGE.md.

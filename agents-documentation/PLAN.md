@@ -42,9 +42,11 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` pending · `[-]` dropped
 - [x] **M9: Release readiness** (2026-12-07): notices, SECURITY.md and docs
   to the house standard (Commela; Lawra: clear with nits, fixed); Contesta's
   audit; test repairs (139 tests, D9).
-- [ ] **M8: Release**: v1.1.0 is confirmed (D3). Waits for Contesta's
-  official rerun and the integration run on the rebuilt lab; then
-  merge-release, and the human code-signs and publishes.
+- [x] **M7b: Live PowerShell 7 run** (2026-12-08): 29/29 on PS 7.6.10 in
+  the rebuilt lab (D8).
+- [ ] **M8: Release**: v1.1.0 is confirmed (D3). Contesta's unit rerun and
+  the integration gate passed (2026-12-07/08); next merge-release, then the
+  human code-signs and publishes.
 
 ## Plan variants
 
