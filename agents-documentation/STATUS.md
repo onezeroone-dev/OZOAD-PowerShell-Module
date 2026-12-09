@@ -2,6 +2,11 @@
 
 Last handoff: 2026-12-08
 
+**Latest release: v1.1.1** (2026-12-08, PR #3, squash commit 3cea043,
+https://github.com/onezeroone-dev/OZOAD-PowerShell-Module/releases/tag/v1.1.1).
+Not on the Gallery yet: the human publishes it with OZO-Publish-PowerShell
+2.0.0 next. The text below predates it.
+
 OZOAD **1.1.0** is released and published: GitHub v1.1.0 and the
 PowerShell Gallery (`Find-Module` shows 1.1.0, published 2026-12-08, signed
 by the human; the first attempt failed until RSAT was installed on the
