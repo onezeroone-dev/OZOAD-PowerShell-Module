@@ -5,7 +5,7 @@
     # Script module or binary module file associated with this manifest
     RootModule = 'OZOAD.psm1'
     # Version number of this module
-    ModuleVersion = '1.1.0'
+    ModuleVersion = '1.1.1'
     # PowerShell editions this module supports
     CompatiblePSEditions = @('Desktop','Core')
     # ID used to uniquely identify this module

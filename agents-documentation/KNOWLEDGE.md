@@ -85,6 +85,18 @@ Labels: **Verified** (observed or tested, with evidence) · **Inferred**
 
 ## Pitfalls and fixes
 
+- **Publishing needs RSAT on the publishing machine.** `Publish-Module`
+  runs `Test-ModuleManifest`, which fails with "The specified
+  RequiredModules entry 'ActiveDirectory' in the module manifest ... is
+  invalid" when the ActiveDirectory module isn't installed locally, even
+  though `ExternalModuleDependencies` lists it (that field only stops the
+  Gallery looking for it). The 1.1.0 publish failed this way on
+  2026-12-08; reproduced on the workstation in 5.1 and 7. Fix: install
+  `Rsat.ActiveDirectory.DS-LDS.Tools~~~~0.0.1.0` (elevated
+  `Add-WindowsCapability -Online -Name ...`) before publishing. The unit
+  suite can't catch this, because it puts the stub ActiveDirectory module
+  on the module path. **Verified** 2026-12-08.
+
 - **AD objects claim to have every property name.** The ActiveDirectory
   adapter returns a property for any name asked for, and the value is empty
   if the object doesn't really have it. Seen with real objects:

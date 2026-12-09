@@ -18,7 +18,7 @@ Install-Module -Name OZOAD
 
 To install it for your account only, without elevation, add `-Scope CurrentUser`.
 
-Upgrading from version 1.0.0 or earlier, which was signed with an older code-signing certificate, needs an extra step; see [upgrading from version 1.0.0 or earlier in the change log](CHANGELOG.md#upgrading-from-version-100-or-earlier).
+Upgrading from version 1.0.0 or earlier, which was signed with an older code-signing certificate, needs an extra step: follow [Verified upgrade across the code-signing certificate change](Documentation/Verified-Upgrade.md). The [upgrading notes in the change log](CHANGELOG.md#upgrading-from-version-100-or-earlier) explain why.
 
 ## Getting started
 

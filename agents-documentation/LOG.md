@@ -2,6 +2,28 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-08 (verified upgrade docs)
+
+- Agents: consultant, Pshelly, PaulBlart, Commela
+- Replaced the unsafe CHANGELOG upgrade steps with a tested, reviewed
+  `Documentation/Verified-Upgrade.md` (thumbprints, every file, dependencies,
+  installs exactly the checked files). Suite unchanged and passing.
+
+## 2026-12-08 (published)
+
+- Agents: consultant
+- First publish failed: `Test-ModuleManifest` needs RSAT's ActiveDirectory
+  on the publishing machine; the human installed it and published 1.1.0
+  (`Find-Module` confirms).
+
+## 2026-12-08 (release)
+
+- Agents: consultant, Contesta
+- Contesta's integration gate on the rebuilt AD lab: 29/29 on 5.1 and
+  PowerShell 7. Merged PR #2 (squash) and released v1.1.0:
+  https://github.com/onezeroone-dev/OZOAD-PowerShell-Module/releases/tag/v1.1.0
+  `development` rebuilt. Next: the human signs and publishes.
+
 ## 2026-12-07
 
 - Agents: consultant, Commela, Lawra, Contesta, Pshelly
