@@ -1,13 +1,20 @@
 # Status: resume here
 
-Last handoff: 2026-12-08
+Last handoff: 2026-12-08 (after the 1.1.1 republish)
 
-**Latest release: v1.1.1** (2026-12-08, PR #3, squash commit 3cea043,
-https://github.com/onezeroone-dev/OZOAD-PowerShell-Module/releases/tag/v1.1.1).
-Not on the Gallery yet: the human publishes it with OZO-Publish-PowerShell
-2.0.0 next. The text below predates it.
+**OZOAD 1.1.1 is released and on the PowerShell Gallery** (2026-12-08: PR
+#3, https://github.com/onezeroone-dev/OZOAD-PowerShell-Module/releases/tag/v1.1.1;
+published by the human with OZO-Publish-PowerShell 2.0.0, RSAT present).
+No module code change: it ships `Documentation/Verified-Upgrade.md`, which
+replaces the change log's unsafe upgrade steps, and goes out with OZO 1.9.1
+and OZOLogger 1.2.1 as a set (the human's choice). Checked independently:
+`-VerifyOnly` "Verified" (exit 0), and the Verified-Upgrade check passed
+every file (`.psd1` and `.psm1` signed by Sectigo `19427FB7...529D`).
+Immutable releases are on (the human, 2026-12-08). 1.1.1's unit suite: 139
+passed, exit 0 in pwsh 7.6 and 5.1 (the consultant's run; Contesta skipped
+with the human's approval, as nothing executable changed).
 
-OZOAD **1.1.0** is released and published: GitHub v1.1.0 and the
+OZOAD **1.1.0** was released and published before that: GitHub v1.1.0 and the
 PowerShell Gallery (`Find-Module` shows 1.1.0, published 2026-12-08, signed
 by the human; the first attempt failed until RSAT was installed on the
 publishing machine, see KNOWLEDGE.md "Pitfalls"). The code is unchanged since 2026-12-03, when it passed 111 unit
@@ -31,16 +38,7 @@ the rebuilt AD lab").
 
 ## Next steps
 
-0. **Docs change on `development`, not on `main` (2026-12-08):** Commela
-   replaced the CHANGELOG's unsafe upgrade steps (they verified one download
-   and installed another, checked only `*.psm1` by CN, and used
-   `-SkipPublisherCheck`; PaulBlart's finding M2 in OZOFiles) with a pointer
-   to the new `Documentation/Verified-Upgrade.md`, written and tested by
-   Pshelly and reviewed by PaulBlart (shared source:
-   `~/Git/Orchestrator/claude/knowledge/verified-module-upgrade-public.md`).
-   Unit suite still passes in both editions (Commela's run). **Ask the
-   human:** merge to `main` without a Gallery release (docs only)?
-1. **OZO-Lab** can raise its OZOAD 1.0.0 pin (OZO-Lab's own next step;
+1. **OZO-Lab** can raise its OZOAD 1.0.0 pin to 1.1.1 (part of OZO Lab's pin review;
    mind the code-signing certificate change, CHANGELOG "Upgrading").
 2. **Integration-test robustness (Pshelly, not blocking):** the findings at
    the end of the audit file's integration section, including a
