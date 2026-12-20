@@ -86,4 +86,4 @@ This module is free software, released under the [GNU General Public License, ve
 Microsoft, Windows, PowerShell, Active Directory and BitLocker are trademarks of the Microsoft group of companies. Claude and Claude Code are trademarks of Anthropic. This project isn't affiliated with, sponsored by or endorsed by any of these organisations; their names are used only to identify the software that the module works with or was built with.
 
 ## Acknowledgements
-The maintainer wrote version 1.0.0 of this module. Version 1.1.0 was developed with Claude (Anthropic) through Claude Code, working as a consultant alongside the agents Pshelly (PowerShell review, fixes and test suites), Commela (comments and documentation), Lawra (licensing review) and Contesta (test audit). The consultant and all four agents are Claude, run with different instructions. The maintainer directed and reviewed all of this work and remains responsible for it.
+The maintainer wrote version 1.0.0 of this module. Version 1.1.0 and later were developed with Claude (Anthropic) through Claude Code. The maintainer directed and reviewed that work and remains responsible for the whole module.
