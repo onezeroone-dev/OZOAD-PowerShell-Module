@@ -2,6 +2,14 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-25 (overnight security review)
+
+Agents: the consultant, PaulBlart (review), Commela (handling note, help, comments), Lawra (wording, CRA), Linny (AD fact-check, lab read-only), Pshelly (tests, runner), Contesta (audit).
+- PaulBlart: no critical/high; S1 Medium, S2-S4 and S6 Low, S5 and S7 Info. Fixed by docs and tests only (D10).
+- Pshelly: S3 test (no shared folders in help or doc examples; fails on 1.1.1 in both hosts), source-coverage test, 12 S5 integration cases and `Tests/Invoke-IntegrationTests.ps1` (both never run against a domain).
+- Contesta: Green and sound, 143 then 144 passed, 5.1 and 7, exit 0; module code tokens identical to HEAD. Mutants S3-OLD, -OLDH, -OLDD, -M1 to -M4, -M6 killed; S3-M5 (README only) survived, then killed by the coverage test. Details: TEST-AUDIT-2026-12-07.md, "Rerun 2026-12-25".
+- Lawra: CRA most likely doesn't apply (unmonetised, individual); nothing to change.
+
 ## 2026-12-19 (README credit: Claude only)
 
 Agents: the consultant, Commela (README edit), Lawra (wording review).

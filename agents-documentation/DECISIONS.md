@@ -155,3 +155,21 @@ supersedes the old one, and note that in the old entry.
 - **Alternatives:** release 1.1.0 now and fix the tests in 1.1.1.
 - **Why:** the testing standard: a test that can't fail proves nothing,
   and two backwards-compatibility promises (D2) had no test.
+
+## D10: Security review: documentation fixes now, behaviour changes to the human (2026-12-25)
+
+- **Decision (consultant, overnight, under the human's standing rules for the
+  sweep):** PaulBlart's first review
+  ([SECURITY-REVIEW-2026-12-25.md](SECURITY-REVIEW-2026-12-25.md)) found no
+  critical or high. Fixed without behaviour change: S1 (Medium, recovery
+  passwords reach transcripts and PowerShell logs) and S2-S4 by a README
+  "Handling the output" section, doc-page and help `.NOTES` pointers, and help
+  examples moved from `C:\Temp` to `$HOME` (Commela; Lawra and Linny checked;
+  help text only, no code); S3 regression test and S5 injection cases (lab
+  only, never run) by Pshelly.
+- **Not done, for the human:** S1 (b) hide `Password` from the default view
+  (changes output); S6 repo settings (2FA, rulesets, Actions).
+- **Alternatives:** leave the handling advice to the BitLocker page only;
+  change default properties from `*` (D2 already declined).
+- **Revisit:** when the human decides S1 (b), or if OZOAD ever runs behind a
+  privilege boundary (JEA, a web tool): then S5 becomes a real boundary.

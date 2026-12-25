@@ -98,6 +98,63 @@ Describe "Help and documentation for <_>" -ForEach @("Get-OZOADBitLockerRecovery
     }
 }
 
+Describe "Examples keep output out of shared folders" {
+    # Security review 2026-12-25, S3: other users can read and change files in a drive-root folder such as C:\Temp; examples must not teach operators to keep AD data or input lists there
+    BeforeAll {
+        # Set the pattern for shared folders: a Temp or Tmp folder, optionally numbered, at the root of any drive (named by letter or as the system drive), or the Public profile
+        $sharedFolderPattern = '(?i)((\b[A-Z]:|\$env:SystemDrive|\$\{env:SystemDrive\}|%SystemDrive%)[\\/]+((Temp|Tmp)\d*|Users[\\/]+Public)\b|\$env:PUBLIC\b|\$\{env:PUBLIC\}|%PUBLIC%)'
+        # Collect the help examples of every function by parsing the file rather than calling Get-Help; private functions are checked too, and RSAT isn't needed
+        $parseErrors = $null
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path -Path $script:repoRoot -ChildPath "OZOAD\OZOAD.psm1"), [ref]$null, [ref]$parseErrors)
+        $helpExamples = @($ast.FindAll({ Param ($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true) | ForEach-Object {
+            $functionName = $_.Name
+            $helpContent = $_.GetHelpContent()
+            If ($null -ne $helpContent) { ForEach ($example in $helpContent.Examples) { [PSCustomObject]@{ Source = ("help for " + $functionName); Text = $example } } }
+        })
+        # Collect the fenced code blocks from the README and every Documentation page; prose may name a shared folder to warn against it, so check only code
+        $markdownFiles = @(Get-Item -LiteralPath (Join-Path -Path $script:repoRoot -ChildPath "README.md")) + @(Get-ChildItem -LiteralPath (Join-Path -Path $script:repoRoot -ChildPath "Documentation") -Filter "*.md" -File)
+        $markdownExamples = @(ForEach ($markdownFile in $markdownFiles) {
+            ForEach ($match in [Regex]::Matches((Get-Content -LiteralPath $markdownFile.FullName -Raw), '(?ms)^```[^\n]*\n(.*?)^```')) { [PSCustomObject]@{ Source = $markdownFile.Name; Text = $match.Groups[1].Value } }
+        })
+    }
+    It "recognises shared folders in every form it checks for" {
+        # Positive control, so a broken pattern can't pass the tests below by matching nothing
+        ForEach ($sample in @('-Path "C:\Temp\x.csv"', '-Path c:/temp/x.csv', '-Path "D:\TMP\x.txt"', '-Path "C:\Temp2\x.csv"', '-Path "$env:SystemDrive\Temp\x.csv"', '-Path "${env:SystemDrive}\Temp\x.csv"', '-Path "%SystemDrive%\Temp\x.csv"', '-Path "C:\Users\Public\x.csv"', '-Path "$env:SystemDrive\Users\Public\x.csv"', '-Path "$env:PUBLIC\x.csv"', '-Path "${env:PUBLIC}\x.csv"', '-Path "%PUBLIC%\x.csv"')) {
+            $sample | Should -Match $sharedFolderPattern
+        }
+        ForEach ($sample in @('-Path "$env:USERPROFILE\Documents\x.csv"', '-Path "$HOME\x.csv"', '-Path "$env:TEMP\x.csv"', '-Path "${env:TEMP}\x.csv"', '-Path "%TEMP%\x.csv"', '-Path "C:\Template\x.txt"', '-Path "C:\Temporary\x.txt"', '-Path "$env:SystemDrive\Templates\x.txt"', '-Path "C:\Users\Publications\x.csv"', '-Path "$env:PUBLICATIONS\x.csv"')) {
+            $sample | Should -Not -Match $sharedFolderPattern
+        }
+    }
+    It "finds help examples and Markdown code blocks to check" {
+        @($parseErrors).Where({ $null -ne $_ }).Count | Should -Be 0
+        $helpExamples.Count | Should -BeGreaterThan 0
+        $markdownExamples.Count | Should -BeGreaterThan 0
+    }
+    It "reads the help of every exported function and every Documentation page" {
+        # List the expected sources independently of BeforeAll; a collection step that stops reading a source then fails here
+        $helpSources = @($helpExamples | ForEach-Object { $_.Source } | Sort-Object -Unique)
+        ForEach ($functionName in (Import-PowerShellDataFile -Path $script:manifestPath).FunctionsToExport) {
+            $helpSources | Should -Contain ("help for " + $functionName) -Because ("the help examples of " + $functionName + " must be checked")
+        }
+        $markdownSources = @($markdownExamples | ForEach-Object { $_.Source } | Sort-Object -Unique)
+        $documentationPages = @([System.IO.Directory]::GetFiles((Join-Path -Path $script:repoRoot -ChildPath "Documentation"), "*.md") | ForEach-Object { [System.IO.Path]::GetFileName($_) })
+        $documentationPages | Should -Contain "Get-OZOADComputer.md"
+        $documentationPages | Should -Contain "Get-OZOADUser.md"
+        ForEach ($pageName in ($documentationPages + "README.md")) {
+            $markdownSources | Should -Contain $pageName -Because ("the code examples in " + $pageName + " must be checked")
+        }
+    }
+    It "has no help example that uses a shared folder" {
+        $offenders = @(ForEach ($example in $helpExamples) { If ($example.Text -match $sharedFolderPattern) { $example.Source + ": " + $Matches[0] } })
+        $offenders | Should -BeNullOrEmpty -Because "examples should use a folder that other users of the computer can't read, such as `$HOME (security review S3)"
+    }
+    It "has no code example in the README or Documentation that uses a shared folder" {
+        $offenders = @(ForEach ($example in $markdownExamples) { If ($example.Text -match $sharedFolderPattern) { $example.Source + ": " + $Matches[0] } })
+        $offenders | Should -BeNullOrEmpty -Because "examples should use a folder that other users of the computer can't read, such as `$HOME (security review S3)"
+    }
+}
+
 Describe "<FunctionName>" -ForEach @(
     @{ FunctionName = "Get-OZOADComputer"; OldName = "Get-OZOADComputers"; AdCommand = "Get-ADComputer"; ListParameter = "ComputerList"; FileParameter = "ComputerFile"; PropertiesParameter = "ComputerProperties" }
     @{ FunctionName = "Get-OZOADUser";     OldName = "Get-OZOADUsers";     AdCommand = "Get-ADUser";     ListParameter = "UserList";     FileParameter = "UserFile";     PropertiesParameter = "UserProperties" }

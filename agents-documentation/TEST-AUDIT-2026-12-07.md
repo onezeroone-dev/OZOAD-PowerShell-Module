@@ -109,3 +109,138 @@ Findings for Pshelly (not blocking): `:97-101` depends on `OU=Workstations`
 information" warning in this domain (narrow the title or match the
 warning); add `Tests/Invoke-IntegrationTests.ps1` and the RSAT install
 line to KNOWLEDGE.md.
+
+## Rerun 2026-12-25 (security review S3 and S5)
+
+**Verdict: Green and sound (unit suite).** 143 passed, 0 failed, 0
+skipped, 0 inconclusive, 0 not run; exit 0 on PowerShell 7.6.11 (also
+with `-NonInteractive`) and Windows PowerShell 5.1.26100.10248 (clean
+`PSModulePath`), Pester 6.2.0, Windows 11 10.0.26300, unelevated,
+uncommitted tree on `development` (HEAD 65c99d4 + tonight's changes).
+Commands: `pwsh -NoProfile -File .\Tests\Invoke-UnitTests.ps1` and
+`env -u PSModulePath powershell.exe -NoProfile -ExecutionPolicy Bypass -File '.\Tests\Invoke-UnitTests.ps1'`
+(from Git Bash). 143 = the 139 of 2026-12-07 plus the four S3 tests.
+PSScriptAnalyzer test ran (not skipped) on both.
+
+- **Module code unchanged:** non-comment tokens of `OZOAD/OZOAD.psm1`
+  identical to HEAD (2202 each, 0 differences); `OZOAD.psd1` untouched.
+  The psm1 change is help text only (two `.EXAMPLE` paths, three `.NOTES`
+  lines).
+- **Integration set not run against a domain** (not asked for tonight).
+  It parses on both editions and is gated: the `Describe` skips only when
+  `Server` is empty, and `Tests/Invoke-IntegrationTests.ps1` makes `Server`
+  mandatory and fails any skip.
+
+### Mutants (scratch copies; each run in a fresh `pwsh` and `powershell.exe` process)
+
+| ID | Change | Result (7 and 5.1) |
+|---|---|---|
+| S3-OLD | HEAD psm1, README and the three changed pages, new test file | killed: help and Markdown tests red |
+| S3-OLDH | HEAD psm1 only | killed: help test red |
+| S3-OLDD | HEAD README and pages only | killed: Markdown test red |
+| S3-M1 | Markdown file list emptied (with old pages) | killed by the non-empty check (`Tests/OZOAD.Tests.ps1:133`) |
+| S3-M2 | pattern matches nothing (with old files) | killed by the positive control (`:124`) |
+| S3-M3 | help collection empty (wrong AST type, with old psm1) | killed by the non-empty check |
+| S3-M4 | fence regex broken (with old pages) | killed by the non-empty check |
+| S3-M5 | Documentation folder dropped, README only (with old pages) | **survived** |
+| S3-M6 | pattern matches anything | killed by the negative controls |
+| S3-F1 | whole Markdown file scanned instead of code blocks (current files) | red at the README's prose warning (`README.md:60`): confirms that checking only code blocks avoids a false positive |
+
+Runner probes (`Invoke-IntegrationTests.ps1`, scratch copies with fake
+test files, both editions): one pass + one `-Skip` exit 1 naming the skip;
+pass only exit 0; two failures exit 2; throwing `BeforeAll` exit 2. Real
+file against `ozoad-no-such-dc.invalid`: 41 failed (29 + 12), 1 block,
+exit 42 on both, nothing skipped, no AD reached; no `-Server` under
+`-NonInteractive` exit 1.
+
+### Findings
+
+1. **Missing (low), Pshelly:** S3-M5. The non-empty check counts each
+   collection as a whole, so a test that stopped reading `Documentation/`
+   would still pass on the README's code blocks. Assert that every
+   Documentation page was read (or that the sources include
+   `Get-OZOADComputer.md` and `Get-OZOADUser.md`) and that help examples
+   came from each exported function.
+2. **Note (low), Pshelly:** the pattern is narrower than S3's threat. S3
+   says any folder created at a drive root inherits the shared ACL; the
+   pattern catches only `Temp`/`Tmp` there, plus `Users\Public`,
+   `$env:PUBLIC` and `%PUBLIC%`. Probed misses: `C:\Temp2`, `C:\Reports`,
+   `C:\Scripts`, `C:\ProgramData`, `$env:SystemDrive\Temp`,
+   `${env:PUBLIC}`, UNC shares. No false positives in the probe
+   (`$env:TEMP`, `$HOME`, `C:\Template`, `C:\Users\Publications`). Today's
+   examples use `$HOME`, so this guards a regression only; widening it
+   (any drive-root folder except `Users\<name>`, `Program Files`,
+   `Windows`) is Pshelly's call.
+3. **Note:** only column-0 triple-backtick fences are read; none of the
+   files use indented or `~~~` fences today.
+4. **Fragile, likely false failure on the first lab run, Pshelly:**
+   `Tests/OZOAD.Integration.Tests.ps1:150`, `:164`, `:178` require
+   `ADIdentityNotFoundException` for every name. The names with `)(` also
+   contain `=`; if the ActiveDirectory module tries them as distinguished
+   names, it may raise a different, equally safe error (an
+   `ArgumentException` about partitions, or invalid DN syntax). Inferred,
+   not verified. On the first lab run, record the actual type and message
+   before judging: a different error with no output is not an injection.
+   By contrast, an `ADMultipleMatchingIdentitiesException` or any output
+   would be a real finding. The "no output" assertion is the security
+   property.
+5. **Note, Pshelly and Commela:** the integration file's header
+   (`Tests/OZOAD.Integration.Tests.ps1:1-4`) and `KNOWLEDGE.md:29` still
+   give the bare `Invoke-Pester` command, which sets no exit code and
+   doesn't fail on skips; the README (`:100-101`) gives the runner.
+6. **Missing (low, optional), Pshelly:** S5 covers names only. Not covered:
+   filter characters in `-SearchBase` or `Set-OZOADPad
+   -OrganizationalUnitDN`, or `Get-OZOADBitLockerRecovery
+   -ContinueOnError` with a crafted name.
+7. **Note:** the lab client needs Pester 5.5 or later reinstalled before
+   the run (`KNOWLEDGE.md:37-39`).
+
+Expectations checked by reading against `OZOAD/OZOAD.psm1:92-105`,
+`:218-231` and `:346-359`: each name goes alone to `-Identity` with
+`-ErrorAction Stop`, then `ThrowTerminatingError($_)` or `WriteError($_)`
+passes the AD exception on unchanged (the same as the lab-proven not-found
+test at `:90`), so the S5 cases expect the right behaviour.
+`agents-documentation/SECURITY-REVIEW-2026-12-25.md` has LF endings in the
+working tree; `.gitattributes` (`* text=auto eol=crlf`) normalises it on
+commit.
+
+### Addendum 2026-12-25 (after Pshelly's fixes to findings 1-5)
+
+**Verdict: Green and sound (unit suite).** 144 passed, 0 failed, 0
+skipped, exit 0 on PowerShell 7.6.11 and Windows PowerShell
+5.1.26100.10248, with the same commands as above. Module code is still
+unchanged (non-comment tokens identical to HEAD, 2202 each).
+
+- Mutants rerun against the widened pattern, on both editions:
+  - S3-M2 (pattern matches nothing): killed by the positive control
+    (`Tests/OZOAD.Tests.ps1:120`).
+  - S3-M6 (pattern matches anything): killed by the negative controls.
+  - S3-M5 (README only): now killed by the new source test (`:134`).
+  - New S3-M7 (help of `Get-OZOADUser` skipped, old psm1): killed by
+    `:134`.
+  - New S3-M8 (`Get-OZOADUser.md` skipped, old pages): killed by `:134`.
+  - S3-OLD (old files): still red, two tests.
+- No false positives: the scan tests pass on the current help and docs.
+  The widened pattern now also catches `C:\Temp2`, `$env:SystemDrive\Temp`
+  and `${env:PUBLIC}`.
+- **Note (residual, accepted as scoped):** the pattern still misses other
+  drive-root folders (`C:\Reports`, `C:\Scripts`), `C:\ProgramData`,
+  `$env:HOMEDRIVE\Temp` and UNC shares. It guards a regression of today's
+  fix only.
+- S5 assertions (`Tests/OZOAD.Integration.Tests.ps1:144-190`), by
+  reading:
+  - Not vacuous. `$caught` is set only in the `Catch`, and `$output` only
+    on success, so "an error is raised" needs a real exception.
+  - The multiple-match check runs after the null check, so it can't pass
+    on `$null`.
+  - The exception type and message are written to the host for the first
+    lab run.
+  - **Note:** "an error" accepts any exception, including an unrelated
+    one (a lost connection, say). The new host line makes that visible;
+    read it on the first run.
+  - **Note:** the `-ContinueOnError` cases count one error of any type, so
+    a multiple-match error would pass there. No data leaks in that case,
+    and the terminating cases check the type.
+  - Not run against a domain.
+- The header (`:1-5`) now names the runner (finding 5 closed). The changed
+  files are CRLF, with no control characters and no non-ASCII characters.

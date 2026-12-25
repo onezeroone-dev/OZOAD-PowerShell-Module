@@ -14,7 +14,8 @@ Labels: **Verified** (observed or tested, with evidence) · **Inferred**
   failed tests + containers + blocks, at least 1). Bare
   `Invoke-Pester -Path .\Tests` still works but sets no exit code and also
   discovers the integration file, which skips itself. **Verified**
-  (2026-12-07: 139 pass on PS 7 and 5.1, Pester 6.2.0).
+  (2026-12-25, Contesta: 144 pass on PS 7.6.11 and 5.1.26100.10248, Pester
+  6.2.0; 2026-12-07: 139).
 - **Unit-test safety layers** (after Contesta's 2026-12-07 audit): the stub
   module fails closed for the cmdlets it defines; an AST guard test fails if
   OZOAD.psm1 calls any `*-AD*` cmdlet the stub doesn't export (an unstubbed
@@ -26,7 +27,15 @@ Labels: **Verified** (observed or tested, with evidence) · **Inferred**
   (shadowing pitfall). Each new test was proven red against a mutant.
   **Verified**.
 - **Run the integration tests** against a lab domain:
-  `Invoke-Pester -Container (New-PesterContainer -Path .\Tests\OZOAD.Integration.Tests.ps1 -Data @{ Server = "dc.contoso.com" }) -Output Detailed`.
+  `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Tests\Invoke-IntegrationTests.ps1 -Server dc.contoso.com`
+  (or `pwsh -NoProfile -File ...`). The runner (Pshelly, 2026-12-25) exits
+  1 without the ActiveDirectory module, and any skipped test fails the run;
+  exit = failed tests + containers + blocks + skipped. Probed without a lab
+  (Contesta: exit 42 against a non-existent DC, nothing skipped); **never run
+  against a real domain**. The bare `Invoke-Pester -Container
+  (New-PesterContainer ... -Data @{ Server = ... })` form still works but sets
+  no exit code. Install Pester 5.5+ on the lab client first (removed by the
+  2026-12-24 rebuild).
   Run them as a Domain Admin on a domain-joined machine with RSAT. Never run
   them against production. **Verified** (28 of 28 on the OZO AD Lab,
   2026-12-03).
@@ -41,7 +50,9 @@ Labels: **Verified** (observed or tested, with evidence) · **Inferred**
 - **PSScriptAnalyzer 1.25.0** is installed on this host. The suite runs it on
   `OZOAD/` with severity Error and Warning, and gets zero findings.
   **Verified**.
-- **No AD here.** This host has no AD domain and no ActiveDirectory module.
+- **No AD here.** This host has no AD domain. (RSAT's ActiveDirectory module
+  *is* installed on this host since at least 2026-12-25, so the module imports;
+  the note below is about hosts without it.)
   Without RSAT, `Import-Module .\OZOAD\OZOAD.psd1` fails with "The required
   module 'ActiveDirectory' is not loaded", in both editions. That's
   intended: the human chose to keep `RequiredModules`. **Verified**

@@ -46,7 +46,10 @@ list, so keep it accurate and don't remove past contributors.
 - Commela: comments, help, README and documentation pages
 - Lawra: licensing review (2026-12-07)
 - Contesta: test audit and official runs (2026-12-07)
-- PaulBlart: review of the verified-upgrade procedure (2026-12-08)
+- PaulBlart: review of the verified-upgrade procedure (2026-12-08); first
+  security review (2026-12-25)
+- Linny: fact-check of the README's AD and logging claims (2026-12-25)
+- Lawra: wording check of the handling note (2026-12-25)
 
 ## Project handoff rules
 

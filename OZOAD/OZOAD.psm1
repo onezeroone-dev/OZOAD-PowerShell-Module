@@ -73,6 +73,7 @@ Function Get-OZOADBitLockerRecovery {
         https://github.com/onezeroone-dev/OZOAD-PowerShell-Module/blob/main/Documentation/Get-OZOADBitLockerRecovery.md
         .NOTES
         This function requires the ActiveDirectory module and permission to read the confidential msFVE-RecoveryPassword attribute.
+        Recovery passwords are secrets. "Handling the output" in the README explains where they can end up, and how to grant only the right to read them: https://github.com/onezeroone-dev/OZOAD-PowerShell-Module#handling-the-output
     #>
     # Parameters
     [CmdletBinding()] [OutputType([PSCustomObject])] Param (
@@ -157,7 +158,7 @@ Function Get-OZOADComputer {
         Get-OZOADComputer -ComputerList "DESKTOP-OZO80202","DESKTOP-OZO80203" -ComputerProperties "Name","createTimeStamp","PrimaryGroup" | Format-Table
         This command gets two computers and shows their name, creation time and primary group in a table.
         .EXAMPLE
-        Get-OZOADComputer -ComputerFile "C:\Temp\computers.txt" -ComputerProperties "Name","createTimeStamp","PrimaryGroup" -ContinueOnError | Export-Csv -Path "C:\Temp\ozoADComputers.csv"
+        Get-OZOADComputer -ComputerFile "$HOME\computers.txt" -ComputerProperties "Name","createTimeStamp","PrimaryGroup" -ContinueOnError | Export-Csv -Path "$HOME\ozoADComputers.csv"
         This command gets the computers listed in a file, skipping any that can't be found, and exports the requested properties to a CSV file.
         .EXAMPLE
         Get-OZOADComputer -Enabled -SearchBase "OU=Workstations,DC=contoso,DC=com" -ComputerProperties "Name","OperatingSystem"
@@ -172,6 +173,7 @@ Function Get-OZOADComputer {
         https://github.com/onezeroone-dev/OZOAD-PowerShell-Module/blob/main/Documentation/Get-OZOADComputer.md
         .NOTES
         This function requires the ActiveDirectory module. Computers are identified by name, distinguished name, GUID or SID. Duplicate names (ignoring case) are queried once.
+        With no properties named, the results can include LAPS passwords and other secrets. See "Handling the output" in the README before you export them: https://github.com/onezeroone-dev/OZOAD-PowerShell-Module#handling-the-output
     #>
     # Parameters
     [CmdletBinding()] [Alias("Get-OZOADComputers")] [OutputType("Microsoft.ActiveDirectory.Management.ADComputer",[PSCustomObject])] Param (
@@ -285,7 +287,7 @@ Function Get-OZOADUser {
         Get-OZOADUser -UserList "msantos","gkaplan" -UserProperties "SamAccountName","DisplayName","EmailAddress" | Format-Table
         This command gets two users and shows their account name, display name and email address in a table.
         .EXAMPLE
-        Get-OZOADUser -UserFile "C:\Temp\users.txt" -UserProperties "SamAccountName","DisplayName","EmailAddress" -ContinueOnError | Export-Csv -Path "C:\Temp\ozoADUsers.csv"
+        Get-OZOADUser -UserFile "$HOME\users.txt" -UserProperties "SamAccountName","DisplayName","EmailAddress" -ContinueOnError | Export-Csv -Path "$HOME\ozoADUsers.csv"
         This command gets the users listed in a file, skipping any that can't be found, and exports the requested properties to a CSV file.
         .EXAMPLE
         Get-OZOADUser -Enabled -SearchBase "OU=People,DC=contoso,DC=com" -UserProperties "SamAccountName","LastLogonDate"
@@ -300,6 +302,7 @@ Function Get-OZOADUser {
         https://github.com/onezeroone-dev/OZOAD-PowerShell-Module/blob/main/Documentation/Get-OZOADUser.md
         .NOTES
         This function requires the ActiveDirectory module. Users are identified by SamAccountName, distinguished name, GUID or SID; UPN and display name aren't accepted. Duplicate names (ignoring case) are queried once.
+        With no properties named, the results can include people's personal data, such as phone numbers and addresses. See "Handling the output" in the README before you export them: https://github.com/onezeroone-dev/OZOAD-PowerShell-Module#handling-the-output
     #>
     # Parameters
     [CmdletBinding()] [Alias("Get-OZOADUsers")] [OutputType("Microsoft.ActiveDirectory.Management.ADUser",[PSCustomObject])] Param (

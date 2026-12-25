@@ -1,58 +1,82 @@
 # Status: resume here
 
-Last handoff: 2026-12-08 (after the 1.1.1 republish)
+Last handoff: 2026-12-25 (overnight security review)
 
-**OZOAD 1.1.1 is released and on the PowerShell Gallery** (2026-12-08: PR
-#3, https://github.com/onezeroone-dev/OZOAD-PowerShell-Module/releases/tag/v1.1.1;
-published by the human with OZO-Publish-PowerShell 2.0.0, RSAT present).
-No module code change: it ships `Documentation/Verified-Upgrade.md`, which
-replaces the change log's unsafe upgrade steps, and goes out with OZO 1.9.1
-and OZOLogger 1.2.1 as a set (the human's choice). Checked independently:
-`-VerifyOnly` "Verified" (exit 0), and the Verified-Upgrade check passed
-every file (`.psd1` and `.psm1` signed by Sectigo `19427FB7...529D`).
-Immutable releases are on (the human, 2026-12-08). 1.1.1's unit suite: 139
-passed, exit 0 in pwsh 7.6 and 5.1 (the consultant's run; Contesta skipped
-with the human's approval, as nothing executable changed).
+## Open for the human
 
-OZOAD **1.1.0** was released and published before that: GitHub v1.1.0 and the
-PowerShell Gallery (`Find-Module` shows 1.1.0, published 2026-12-08, signed
-by the human; the first attempt failed until RSAT was installed on the
-publishing machine, see KNOWLEDGE.md "Pitfalls"). The code is unchanged since 2026-12-03, when it passed 111 unit
-tests and 28 integration tests against the OZO AD Lab. On 2026-12-07:
-Commela brought the help, README, docs pages and notices to the house
-standard (copyright in the human's name, GPL-2.0-only header, LICENSE in
-the module folder, SECURITY.md; Lawra: clear with nits, fixed); the
-consultant added `.gitattributes`; Contesta audited the suite ("Green but
-hollow", [TEST-AUDIT-2026-12-07.md](TEST-AUDIT-2026-12-07.md)), and the
-human chose to fix the tests before releasing (D9). Pshelly repaired them
-and added `Tests/Invoke-UnitTests.ps1`: **139 passed** in pwsh 7.6.10 and
-5.1.26100.9818, and Contesta's official rerun is **Green and sound** (every
-earlier surviving mutant now killed; see the audit file's "Rerun" section).
+1. **S1 (b), Medium finding's code option:** hide `Password` from
+   `Get-OZOADBitLockerRecovery`'s default console view (maybe 1.2.0)? It
+   changes output and wouldn't stop the logging leak, so it wasn't done; the
+   README handling note covers S1 for now. Details:
+   [SECURITY-REVIEW-2026-12-25.md](SECURITY-REVIEW-2026-12-25.md).
+2. **S6, repo settings (Low):** confirm GitHub 2FA (passkey or security key
+   best); consider an org 2FA requirement, a ruleset on `main` and `v*` tags,
+   and turning Actions off (no workflows exist). `Verified-Upgrade.md` tells
+   people to copy signing thumbprints from GitHub, so an account takeover
+   could swap them.
+3. **Approve a lab run** (Contesta, OZO AD lab) for the 12 never-run S5
+   injection cases and the new integration runner. Expect to record which
+   exception the `)(` names raise; any returned object, or
+   `ADMultipleMatchingIdentitiesException`, would be a real finding.
+4. **README audit example:** which principal the OU audit entry should name
+   (Everyone, Authenticated Users, or the help desk group)? `README.md:71`
+   names none. Linny recommends Everyone (low volume, logs admins too).
+5. **Next release** (version is the human's call): carries the handling note
+   and help changes (re-signing needed: the `.psm1` help changed). The help
+   `.NOTES` URLs point at the README on `main`, so the anchor resolves only
+   after the release. Licence moves to GPL-3.0-only at this release.
+6. PaulBlart's probe left harmless fake `OZOSECFAKE-...` events in this
+   workstation's `Windows PowerShell` and `PowerShellCore/Operational` logs;
+   clearing them needs elevation.
+
+## Where things stand
+
+OZOAD **1.1.1** is released and on the Gallery (2026-12-08). On
+`development` since then (unreleased, no module logic changed; Contesta
+checked the code tokens are identical to 1.1.1): PaulBlart's first security
+review (no critical or high), a README "Handling the output" section with
+pointers from three doc pages and the help `.NOTES`, help examples moved from
+`C:\Temp` to `$HOME`, new tests and an integration runner (DECISIONS D10).
+
+**Tests:** Contesta 2026-12-25, **Green and sound**: 144 passed, 0 failed,
+0 skipped, exit 0, on PS 7.6.11 and 5.1.26100.10248 (Pester 6.2.0); mutants
+in LOG.md and [TEST-AUDIT-2026-12-07.md](TEST-AUDIT-2026-12-07.md). The
+integration set (now 41 tests) last passed 29/29 on 2026-12-08; the 12 new
+cases have never run. Commands: [KNOWLEDGE.md](KNOWLEDGE.md).
 
 ## Blocker
 
-None. **Integration gate passed 2026-12-08** (Contesta: 29/29 on 5.1 and on
-PowerShell 7, the first live PS 7 run; see
-[TEST-AUDIT-2026-12-07.md](TEST-AUDIT-2026-12-07.md), "Integration run on
-the rebuilt AD lab").
+None. The lab run and a release wait for the human.
 
 ## Next steps
 
-1. **OZO-Lab** can raise its OZOAD 1.0.0 pin to 1.1.1 (part of OZO Lab's pin review;
-   mind the code-signing certificate change, CHANGELOG "Upgrading").
-2. **Integration-test robustness (Pshelly, not blocking):** the findings at
-   the end of the audit file's integration section, including a
-   `Tests/Invoke-IntegrationTests.ps1` runner and the RSAT install line in
-   KNOWLEDGE.md.
-3. **Later (Lawra, PaulBlart):** OZOAD reads BitLocker recovery passwords
-   and user objects in bulk; the README could add a note on handling that
-   output (don't log it, don't export it to shared places).
+1. **Lab run, once approved (Contesta, with Linny for the lab):** reinstall
+   Pester 5.5+ on the lab client, then
+   `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Tests\Invoke-IntegrationTests.ps1 -Server <DC>`
+   and the same with `pwsh` if PowerShell 7 is reinstalled there. Exit 0 =
+   all ran and passed. Record the S5 exception types in KNOWLEDGE.md.
+2. **Linny, small checks (lab):** whether dsacls ships with RSAT AD DS tools
+   and needs WRITE_DAC on the OU (`README.md:65`, Commela's run-as line);
+   that piping straight to `Where-Object` keeps other passwords out of a
+   transcript (`README.md:54`, Inferred); claim 3 on Server 2022 or an RDS
+   host; the rotation steps if the human wants them in the README.
+3. **Pshelly, optional:** a blank line between `#>` and `# Parameters` may
+   stop `Get-Help` showing a stray "Parameters" line (also on 1.1.1, probably
+   every house-style function); test before applying across repos. Remaining
+   integration-robustness items: `TEST-AUDIT-2026-12-07.md`, "Rerun
+   2026-12-25", and S5's uncovered inputs (`-SearchBase`,
+   `Set-OZOADPad -OrganizationalUnitDN`).
+4. **OZO-Lab** can raise its OZOAD 1.0.0 pin (OZO Lab's pin review; mind the
+   certificate change, CHANGELOG "Upgrading").
 
 ## Done but unverified
 
-- Nothing in the code. The integration tests' dependence on the lab's
-  layout (audit file) is a test-robustness item, not a code one.
+- The S5 cases and the integration runner (never run against a domain).
+- README claims marked Inferred by Linny (RDS hosts, `Where-Object`
+  transcript behaviour); the least-privilege command is Verified (lab,
+  2026-12-13).
 
 ## Open questions
 
-- None besides the lab timing (step 2).
+- Should `README.md:13` lead with `Install-Module -Scope CurrentUser` rather
+  than an elevated session? (Commela; judgement call, not changed.)

@@ -40,7 +40,7 @@ This command gets two users and shows their account name, display name and email
 ### Example 2: Export the users listed in a file to a CSV file
 
 ```powershell
-Get-OZOADUser -UserFile "C:\Temp\users.txt" -UserProperties "SamAccountName","DisplayName","EmailAddress" -ContinueOnError | Export-Csv -Path "C:\Temp\ozoADUsers.csv"
+Get-OZOADUser -UserFile "$HOME\users.txt" -UserProperties "SamAccountName","DisplayName","EmailAddress" -ContinueOnError | Export-Csv -Path "$HOME\ozoADUsers.csv"
 ```
 
 This command gets the users listed in a file, skipping any that can't be found, and exports the requested properties to a CSV file.
@@ -279,6 +279,7 @@ When you use the `UserProperties` parameter to request specific properties, the 
 
 - This function requires the ActiveDirectory module, part of the Remote Server Administration Tools (RSAT).
 - Users are identified by SamAccountName, distinguished name, GUID or SID; UPN (user principal name) and display name aren't accepted. Duplicate names (ignoring case) are queried once.
+- With no properties named, the results can include people's personal data, such as phone numbers and addresses. See [Handling the output](../README.md#handling-the-output) before you export them.
 
 ## Related Links
 

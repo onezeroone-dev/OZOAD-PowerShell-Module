@@ -164,6 +164,7 @@ The function returns an object for each recovery password, with these properties
 
 - This function requires the ActiveDirectory module, part of the Remote Server Administration Tools (RSAT).
 - Reading recovery passwords needs permission to read the confidential `msFVE-RecoveryPassword` attribute. Without it, `Password` is empty and the function writes a warning. Ordinary domain users can't see recovery information at all, so they get the no-information warning instead.
+- Recovery passwords are secrets. [Handling the output](../README.md#handling-the-output) explains where they can end up, and how to grant only the right to read them.
 
 ## Related Links
 

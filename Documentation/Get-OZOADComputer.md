@@ -40,7 +40,7 @@ This command gets two computers and shows their name, creation time and primary 
 ### Example 2: Export the computers listed in a file to a CSV file
 
 ```powershell
-Get-OZOADComputer -ComputerFile "C:\Temp\computers.txt" -ComputerProperties "Name","createTimeStamp","PrimaryGroup" -ContinueOnError | Export-Csv -Path "C:\Temp\ozoADComputers.csv"
+Get-OZOADComputer -ComputerFile "$HOME\computers.txt" -ComputerProperties "Name","createTimeStamp","PrimaryGroup" -ContinueOnError | Export-Csv -Path "$HOME\ozoADComputers.csv"
 ```
 
 This command gets the computers listed in a file, skipping any that can't be found, and exports the requested properties to a CSV file.
@@ -279,6 +279,7 @@ When you use the `ComputerProperties` parameter to request specific properties, 
 
 - This function requires the ActiveDirectory module, part of the Remote Server Administration Tools (RSAT).
 - Computers are identified by name, distinguished name, GUID or SID. Duplicate names (ignoring case) are queried once.
+- With no properties named, the results can include LAPS passwords and other secrets. See [Handling the output](../README.md#handling-the-output) before you export them.
 
 ## Related Links
 

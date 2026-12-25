@@ -1,7 +1,8 @@
 # OZOAD INTEGRATION TESTS
-# Live tests against a real AD domain, such as the OZO AD Lab. They are skipped unless a domain controller is given:
-#   $container = New-PesterContainer -Path .\Tests\OZOAD.Integration.Tests.ps1 -Data @{ Server = "dc.contoso.com" }
-#   Invoke-Pester -Container $container -Output Detailed
+# Live tests against a real AD domain, such as the OZO AD Lab. Run them with the runner, which fails on any skipped test:
+#   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Tests\Invoke-IntegrationTests.ps1 -Server dc.contoso.com
+#   pwsh -NoProfile -File .\Tests\Invoke-IntegrationTests.ps1 -Server dc.contoso.com
+# Invoke-Pester without a Server value in the container data skips every test.
 # Run on a domain-joined machine with RSAT, as a Domain Admin. The tests create, then remove, an OU tree named
 # "OZOAD Integration Test", a test user and group, and two stand-in BitLocker recovery objects on this computer's
 # AD object. NEVER run them against a production domain.
@@ -135,6 +136,56 @@ Describe "OZOAD against a live domain" -Tag "Integration" -Skip:$skipIntegration
         }
         It "works through the v1.0.0 alias" {
             (Get-OZOADUsers -UserList $testSam -UserProperties "SamAccountName" -Server $Server).SamAccountName | Should -Be $testSam
+        }
+    }
+
+    Context "Names are looked up literally, never as LDAP filters (security review S5)" {
+        # Each name goes to -Identity as one literal name; a wildcard or a filter fragment such as ")(" must raise an error, never return every object; AD's not-found error is expected (terminating, or non-terminating with -ContinueOnError)
+        It "stops with an error, and returns no computers, for the computer name <_>" -ForEach @("*", "*)(objectClass=*", "OZOAD-NO-SUCH-PC)(cn=*") {
+            $name = $_
+            $caught = $null
+            $output = $null
+            Try { $output = @(Get-OZOADComputer -ComputerList $name -ComputerProperties "Name" -Server $Server) } Catch { $caught = $_ }
+            # Describe the error raised, if any, so the first lab run shows which exception each name produces
+            $errorText = $(If ($null -ne $caught) { "error: " + $caught.Exception.GetType().FullName + ": " + $caught.Exception.Message } Else { "no error was raised" })
+            Write-Host ("    Name '" + $name + "' gave " + $errorText)
+            @($output | Where-Object { $null -ne $_ }).Count | Should -Be 0 -Because ("a name must never match other computers; " + $errorText)
+            $caught | Should -Not -BeNullOrEmpty -Because "a name that matches nothing must raise an error"
+            $caught.Exception.GetType().Name | Should -Not -Be "ADMultipleMatchingIdentitiesException" -Because ("the name must not match several objects; " + $errorText)
+        }
+        It "returns only the real computer when <_> is listed with it and -ContinueOnError is used" -ForEach @("*", "*)(objectClass=*") {
+            $output = @(Get-OZOADComputer -ComputerList $_,$thisComputer.Name -ComputerProperties "Name" -ContinueOnError -Server $Server -ErrorAction Continue 2>&1)
+            @($output | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] }).Count | Should -Be 1
+            @($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] }).Name | Should -Be $thisComputer.Name
+        }
+        It "stops with an error, and returns no users, for the user name <_>" -ForEach @("*", "*)(objectClass=*", "ozoad-no-such-user)(cn=*") {
+            $name = $_
+            $caught = $null
+            $output = $null
+            Try { $output = @(Get-OZOADUser -UserList $name -UserProperties "SamAccountName" -Server $Server) } Catch { $caught = $_ }
+            # Describe the error raised, if any, so the first lab run shows which exception each name produces
+            $errorText = $(If ($null -ne $caught) { "error: " + $caught.Exception.GetType().FullName + ": " + $caught.Exception.Message } Else { "no error was raised" })
+            Write-Host ("    Name '" + $name + "' gave " + $errorText)
+            @($output | Where-Object { $null -ne $_ }).Count | Should -Be 0 -Because ("a name must never match other users; " + $errorText)
+            $caught | Should -Not -BeNullOrEmpty -Because "a name that matches nothing must raise an error"
+            $caught.Exception.GetType().Name | Should -Not -Be "ADMultipleMatchingIdentitiesException" -Because ("the name must not match several objects; " + $errorText)
+        }
+        It "returns only the real user when <_> is listed with it and -ContinueOnError is used" -ForEach @("*", "*)(objectClass=*") {
+            $output = @(Get-OZOADUser -UserList $_,$testSam -UserProperties "SamAccountName" -ContinueOnError -Server $Server -ErrorAction Continue 2>&1)
+            @($output | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] }).Count | Should -Be 1
+            @($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] }).SamAccountName | Should -Be $testSam
+        }
+        It "stops with an error, and returns no recovery passwords, for the computer name <_>" -ForEach @("*", "*)(objectClass=*") {
+            $name = $_
+            $caught = $null
+            $output = $null
+            Try { $output = @(Get-OZOADBitLockerRecovery -ComputerName $name -Server $Server -WarningAction SilentlyContinue) } Catch { $caught = $_ }
+            # Describe the error raised, if any, so the first lab run shows which exception each name produces
+            $errorText = $(If ($null -ne $caught) { "error: " + $caught.Exception.GetType().FullName + ": " + $caught.Exception.Message } Else { "no error was raised" })
+            Write-Host ("    Name '" + $name + "' gave " + $errorText)
+            @($output | Where-Object { $null -ne $_ }).Count | Should -Be 0 -Because ("a name must never reach other computers' recovery passwords; " + $errorText)
+            $caught | Should -Not -BeNullOrEmpty -Because "a name that matches nothing must raise an error"
+            $caught.Exception.GetType().Name | Should -Not -Be "ADMultipleMatchingIdentitiesException" -Because ("the name must not match several objects; " + $errorText)
         }
     }
 
